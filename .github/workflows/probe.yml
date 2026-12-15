@@ -25,7 +25,7 @@ jobs:
             for (const f of fs.readdirSync("out").sort()) {
               const s=fs.readFileSync("out/"+f,"utf8");
               console.log("\n######## "+f+" len="+s.length+" next="+s.includes("__NEXT_DATA__")+" ldjson="+(s.match(/application\/ld\+json/g)||[]).length+" nuxt="+s.includes("__NUXT__"));
-              const nd=s.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/); if(nd){const j=nd[1];const k=j.search(/"listings"\s*:/);console.log("NEXT listings@"+k+": "+j.slice(k,k+2500));}
+              const nd=s.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/); if(nd){try{const J=JSON.parse(nd[1]);const L=J.props.pageProps.listings||[];const c={};for(const x of L){const cc=(x.location&&x.location.countryCode)||"?";c[cc]=(c[cc]||0)+1;}console.log("AS24 n="+L.length+" countries="+JSON.stringify(c)+" keys="+Object.keys(J.props.pageProps).join(","));const o=Object.assign({},L[0]);delete o.images;console.log(JSON.stringify(o).slice(0,3500));}catch(e){console.log("nd err "+e)}}
               let m,n=0;re.lastIndex=0;
               while((m=re.exec(s))&&n<4){console.log("---- @"+m.index);console.log(m[0]+" :: "+s.slice(m.index,m.index+25000).replace(/<script[\s\S]*?<\/script>/g," ").replace(/<style[\s\S]*?<\/style>/g," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/g," ").replace(/\s+/g," ").slice(0,900));n++;re.lastIndex=m.index+25000;}
             }'
