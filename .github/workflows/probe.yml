@@ -1,0 +1,19 @@
+name: Probe portal pages (debug)
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "Space-separated URLs to download for parser development"
+        required: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download
+        run: |
+          mkdir out; i=0
+          for u in ${{ github.event.inputs.urls }}; do i=$((i+1)); curl -sSL -m 30 -A "Mozilla/5.0 (compatible; car-aggregator-pl/1.0; personal use)" -H "accept-language: pl-PL" -o out/$i.html -w "$i %{http_code} %{size_download} $u\n" "$u" || true; sleep 2; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: out/
