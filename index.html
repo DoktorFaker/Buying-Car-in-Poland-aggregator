@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto okazje PL – agregator ogłoszeń samochodowych</title>
+<meta name="description" content="Ogłoszenia samochodów z Otomoto, OLX i Sprzedajemy w jednym miejscu, z oceną ceny na tle rynku.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--muted:#5d6470;--line:#e3e6eb;--accent:#1f5eff;--good:#0f8a4b;--fair:#b37400;--bad:#c4302b;--chip:#eef1f6;--radius:12px}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--ink:#e9ecf1;--muted:#9aa3b2;--line:#2a2f38;--accent:#6d97ff;--good:#3cc47f;--fair:#e0a83a;--bad:#ff6b62;--chip:#232833}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:0 auto;padding:10px 14px;display:flex;gap:10px;align-items:center}
+.bar h1{font-size:17px;margin:0;flex:1}
+.bar small{color:var(--muted);font-weight:400}
+nav{max-width:1100px;margin:0 auto;display:flex;gap:4px;padding:0 10px;overflow-x:auto}
+nav button{border:0;background:none;padding:9px 12px;font:inherit;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:12px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+details.filters{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px}
+details.filters summary{cursor:pointer;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}
+input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+.summary{color:var(--muted);font-size:13px;margin:4px 2px 10px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.card .ph{aspect-ratio:4/3;background:var(--chip);position:relative}
+.card .ph.nophoto{aspect-ratio:auto;height:44px}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;top:8px;left:8px;background:#000a;color:#fff;font-size:12px;padding:2px 7px;border-radius:20px}
+.score{position:absolute;top:8px;right:8px;font-weight:700;color:#fff;padding:3px 8px;border-radius:8px;font-size:14px}
+.score.great{background:var(--good)}.score.good{background:#2f9e5f}.score.fair{background:var(--fair)}.score.weak{background:var(--bad)}
+.body{padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.title{font-weight:600;color:inherit;text-decoration:none}
+.title:hover{text-decoration:underline}
+.price{font-size:19px;font-weight:700}
+.vs{font-size:13px;font-weight:600}
+.vs.cheap{color:var(--good)}.vs.dear{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{background:var(--chip);border-radius:6px;padding:1px 7px;font-size:12.5px}
+.chip.red{background:#c4302b22;color:var(--bad)}.chip.ok{background:#0f8a4b1f;color:var(--good)}
+.meta{color:var(--muted);font-size:12.5px;margin-top:auto}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--radius);padding:24px;text-align:center;color:var(--muted)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.panel h2{font-size:16px;margin:0 0 8px}
+table.costs{border-collapse:collapse;width:100%;font-size:14px}
+table.costs td{padding:4px 0;border-bottom:1px solid var(--line)}
+table.costs td:last-child{text-align:right;white-space:nowrap}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row input{flex:1;min-width:220px}
+.hidden{display:none!important}
+.more{margin:14px auto;display:block}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>🚗 <span id="appTitle">Auto okazje PL</span> <small id="dataDate"></small></h1>
+    <button class="btn" id="langBtn" type="button">EN</button>
+  </div>
+  <nav id="tabs">
+    <button data-tab="deals" class="on" id="tabDeals">Okazje</button>
+    <button data-tab="new" id="tabNew">🆕 Nowe dziś</button>
+    <button data-tab="check" id="tabCheck">Oceń ogłoszenie</button>
+    <button data-tab="about" id="tabAbout">Jak to działa</button>
+  </nav>
+</header>
+<main>
+  <section id="view-list">
+    <details class="filters" id="filters">
+      <summary id="fTitle">Filtry</summary>
+      <div class="grid">
+        <label><span data-t="Marka|Make">Marka</span><select id="fMake"><option value="" data-t="Wszystkie|All">Wszystkie</option></select></label>
+        <label><span data-t="Model|Model">Model</span><select id="fModel"><option value="" data-t="Wszystkie|All">Wszystkie</option></select></label>
+        <label><span data-t="Cena od (zł)|Price from (PLN)">Cena od (zł)</span><input id="fPriceMin" type="number" inputmode="numeric" step="1000"></label>
+        <label><span data-t="Cena do (zł)|Price to (PLN)">Cena do (zł)</span><input id="fPriceMax" type="number" inputmode="numeric" step="1000"></label>
+        <label><span data-t="Rok od|Year from">Rok od</span><input id="fYearMin" type="number" inputmode="numeric"></label>
+        <label><span data-t="Przebieg do (km)|Mileage up to (km)">Przebieg do (km)</span><input id="fKmMax" type="number" inputmode="numeric" step="10000"></label>
+        <label><span data-t="Paliwo|Fuel">Paliwo</span><select id="fFuel"><option value="" data-t="Dowolne|Any">Dowolne</option></select></label>
+        <label><span data-t="Skrzynia|Gearbox">Skrzynia</span><select id="fGear"><option value="" data-t="Dowolna|Any">Dowolna</option><option value="Manualna" data-t="Manualna|Manual">Manualna</option><option value="Automatyczna" data-t="Automatyczna|Automatic">Automatyczna</option></select></label>
+        <label><span data-t="Województwo|Region">Województwo</span><select id="fRegion"><option value="" data-t="Cała Polska|All Poland">Cała Polska</option></select></label>
+        <label><span data-t="Portal|Portal">Portal</span><select id="fSource"><option value="" data-t="Wszystkie|All">Wszystkie</option></select></label>
+        <label><span data-t="Sprzedawca|Seller">Sprzedawca</span><select id="fSeller"><option value="" data-t="Dowolny|Any">Dowolny</option><option value="private" data-t="Prywatny|Private">Prywatny</option><option value="dealer" data-t="Firma / dealer|Dealer">Firma / dealer</option></select></label>
+        <label><span data-t="Sortuj|Sort by">Sortuj</span><select id="fSort">
+          <option value="score" data-t="Najlepsza ocena|Best score">Najlepsza ocena</option>
+          <option value="cheapVsMarket" data-t="Najtańsze vs rynek|Cheapest vs market">Najtańsze vs rynek</option>
+          <option value="price" data-t="Cena rosnąco|Price ascending">Cena rosnąco</option>
+          <option value="newest" data-t="Najnowsze|Newest">Najnowsze</option>
+          <option value="km" data-t="Najmniejszy przebieg|Lowest mileage">Najmniejszy przebieg</option>
+          <option value="drop" data-t="Obniżki ceny|Price drops">Obniżki ceny</option>
+        </select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="fHideFlags"> <span data-t="Ukryj ogłoszenia z ostrzeżeniami|Hide listings with warnings">Ukryj ogłoszenia z ostrzeżeniami</span></label>
+        <button class="btn" id="fReset" type="button" data-t="Wyczyść|Reset">Wyczyść</button>
+      </div>
+    </details>
+    <div class="summary" id="summary"></div>
+    <div class="list" id="list"></div>
+    <button class="btn more hidden" id="moreBtn" type="button" data-t="Pokaż więcej|Show more">Pokaż więcej</button>
+  </section>
+
+  <section id="view-check" class="hidden">
+    <div class="panel">
+      <h2 data-t="Oceń konkretne ogłoszenie|Check a specific listing">Oceń konkretne ogłoszenie</h2>
+      <p class="summary" data-t="Wklej link z Otomoto, OLX lub Sprzedajemy. Porównamy cenę z podobnymi autami z ostatniego skanu.|Paste a link from Otomoto, OLX or Sprzedajemy. We compare the price with similar cars from the latest scan.">Wklej link z Otomoto, OLX lub Sprzedajemy. Porównamy cenę z podobnymi autami z ostatniego skanu.</p>
+      <div class="row"><input id="checkUrl" type="url" placeholder="https://www.otomoto.pl/osobowe/oferta/..."><button class="btn primary" id="checkBtn" type="button" data-t="Oceń|Check">Oceń</button></div>
+    </div>
+    <div id="checkOut"></div>
+  </section>
+
+  <section id="view-about" class="hidden">
+    <div class="panel" id="aboutPl">
+      <h2>Jak to działa</h2>
+      <p>Codziennie rano skrypt czyta najnowsze ogłoszenia samochodów osobowych z <b>Otomoto</b>, <b>OLX</b> (publiczne API dozwolone w robots.txt) i <b>Sprzedajemy</b>, zgodnie z ich plikami robots.txt. Ogłoszenia spoza kryteriów z <code>config/searches.json</code> są pomijane.</p>
+      <p><b>Ocena /100:</b> cena na tle podobnych aut (ta sama marka i model, rocznik ±1) – 45 pkt; przebieg na rok (do 8 tys. km/rok bez kar) – 20; wiek – 10; ostrzeżenia i plusy z opisu (uszkodzony, cesja, anglik / Salon Polska, ASO, pierwszy właściciel) – 15; kompletność danych – 10. Auta uszkodzone mają ocenę najwyżej 45.</p>
+      <p><b>Koszt zakupu</b> to cena + PCC 2% przy zakupie od osoby prywatnej + rejestracja + przegląd przed zakupem (szacunki). Przed zakupem zawsze sprawdź VIN na historiapojazdu.gov.pl.</p>
+    </div>
+    <div class="panel hidden" id="aboutEn">
+      <h2>How it works</h2>
+      <p>Every morning a script reads the newest passenger-car listings from <b>Otomoto</b>, <b>OLX</b> (public API allowed by its robots.txt) and <b>Sprzedajemy</b>, following their robots.txt files. Listings outside the criteria in <code>config/searches.json</code> are skipped.</p>
+      <p><b>Score /100:</b> price against similar cars (same make and model, year ±1) – 45 points; mileage per year (no penalty up to 8,000 km/year) – 20; age – 10; warnings and pluses in the text (damaged, lease transfer, right-hand drive / bought new in Poland, dealer service, first owner) – 15; data completeness – 10. Damaged cars score 45 at most.</p>
+      <p><b>Purchase cost</b> is price + 2% PCC tax when buying from a private person + registration + a pre-purchase inspection (estimates). Always check the VIN at historiapojazdu.gov.pl before buying.</p>
+    </div>
+  </section>
+</main>
+
+<script src="lib/search-parser.js"></script>
+<script src="lib/evaluate.js"></script>
+<script>
+"use strict";
+const SP = window.SearchParser, CE = window.CarEval;
+let LANG = localStorage.getItem("lang") || "pl";
+const tr = (pl, en) => (LANG === "en" ? en : pl);
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n == null ? "–" : Math.round(n).toLocaleString("pl-PL").replace(/ /g, " ");
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SOURCE_NAMES = { otomoto: "Otomoto", olx: "OLX", sprzedajemy: "Sprzedajemy" };
+const todayWarsaw = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+
+let REPORT = { listings: [] }, MARKET = new Map(), TAB = "deals", SHOWN = 60;
+
+function applyLang() {
+  document.documentElement.lang = LANG;
+  $("langBtn").textContent = LANG === "en" ? "PL" : "EN";
+  document.querySelectorAll("[data-t]").forEach((el) => { const [pl, en] = el.dataset.t.split("|"); el.textContent = tr(pl, en); });
+  $("appTitle").textContent = tr("Auto okazje PL", "Car deals Poland");
+  $("tabDeals").textContent = tr("Okazje", "Best deals");
+  $("tabNew").textContent = tr("🆕 Nowe dziś", "🆕 New today");
+  $("tabCheck").textContent = tr("Oceń ogłoszenie", "Check a listing");
+  $("tabAbout").textContent = tr("Jak to działa", "How it works");
+  $("fTitle").textContent = tr("Filtry", "Filters");
+  $("aboutPl").classList.toggle("hidden", LANG === "en");
+  $("aboutEn").classList.toggle("hidden", LANG !== "en");
+  setDate();
+  render();
+}
+function setDate() {
+  if (!REPORT.generatedAt) { $("dataDate").textContent = tr("· brak danych", "· no data yet"); return; }
+  const d = new Date(REPORT.generatedAt).toLocaleString(LANG === "en" ? "en-GB" : "pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "medium", timeStyle: "short" });
+  $("dataDate").textContent = "· " + tr("skan: ", "scan: ") + d;
+}
+
+function fillSelect(id, values, labelFn) {
+  const sel = $(id), keep = sel.value;
+  while (sel.options.length > 1) sel.remove(1);
+  for (const v of values) { const o = document.createElement("option"); o.value = v; o.textContent = labelFn ? labelFn(v) : v; sel.appendChild(o); }
+  sel.value = keep;
+}
+function uniq(arr) { return [...new Set(arr.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pl")); }
+function setupFilters() {
+  const L = REPORT.listings;
+  fillSelect("fMake", uniq(L.map((l) => l.make)));
+  fillSelect("fFuel", uniq(L.map((l) => l.fuel)));
+  fillSelect("fRegion", uniq(L.map((l) => l.region)));
+  fillSelect("fSource", uniq(L.map((l) => l.source)), (v) => SOURCE_NAMES[v] || v);
+  updateModels();
+}
+function updateModels() {
+  const mk = $("fMake").value;
+  fillSelect("fModel", uniq(REPORT.listings.filter((l) => !mk || l.make === mk).map((l) => l.model)));
+}
+const FILTER_IDS = ["fMake", "fModel", "fPriceMin", "fPriceMax", "fYearMin", "fKmMax", "fFuel", "fGear", "fRegion", "fSource", "fSeller", "fSort", "fHideFlags"];
+function saveFilters() { const o = {}; FILTER_IDS.forEach((id) => { const el = $(id); o[id] = el.type === "checkbox" ? el.checked : el.value; }); localStorage.setItem("filters", JSON.stringify(o)); }
+function loadFilters() { try { const o = JSON.parse(localStorage.getItem("filters") || "{}"); FILTER_IDS.forEach((id) => { if (o[id] == null) return; const el = $(id); if (el.type === "checkbox") el.checked = o[id]; else el.value = o[id]; }); } catch (e) {} }
+
+function filtered() {
+  const v = (id) => $(id).value;
+  const n = (id) => Number($(id).value) || null;
+  let L = REPORT.listings.slice();
+  if (TAB === "new") L = L.filter((l) => l.firstSeen === REPORT.date || l.firstSeen === todayWarsaw());
+  L = L.filter((l) => {
+    if (v("fMake") && l.make !== v("fMake")) return false;
+    if (v("fModel") && l.model !== v("fModel")) return false;
+    if (n("fPriceMin") && l.price < n("fPriceMin")) return false;
+    if (n("fPriceMax") && l.price > n("fPriceMax")) return false;
+    if (n("fYearMin") && l.year && l.year < n("fYearMin")) return false;
+    if (n("fKmMax") && l.mileageKm && l.mileageKm > n("fKmMax")) return false;
+    if (v("fFuel") && l.fuel !== v("fFuel")) return false;
+    if (v("fGear") && l.gearbox !== v("fGear")) return false;
+    if (v("fRegion") && l.region !== v("fRegion")) return false;
+    if (v("fSource") && l.source !== v("fSource")) return false;
+    if (v("fSeller") && l.sellerType !== v("fSeller")) return false;
+    if ($("fHideFlags").checked && l.eval && l.eval.red && l.eval.red.length) return false;
+    return true;
+  });
+  const s = v("fSort");
+  const by = {
+    score: (a, b) => b.eval.score - a.eval.score,
+    cheapVsMarket: (a, b) => (a.eval.priceVsMarket ?? 999) - (b.eval.priceVsMarket ?? 999),
+    price: (a, b) => a.price - b.price,
+    newest: (a, b) => String(b.createdAt || b.firstSeen).localeCompare(String(a.createdAt || a.firstSeen)),
+    km: (a, b) => (a.mileageKm ?? 9e9) - (b.mileageKm ?? 9e9),
+    drop: (a, b) => (b.priceDrop || 0) - (a.priceDrop || 0)
+  }[s] || ((a, b) => b.eval.score - a.eval.score);
+  return L.sort(by);
+}
+
+function labelOf(score) { return score >= 75 ? "great" : score >= 60 ? "good" : score >= 45 ? "fair" : "weak"; }
+function cardHtml(l) {
+  const e = l.eval || {};
+  const isNew = l.firstSeen === REPORT.date;
+  const vs = e.priceVsMarket != null ? `<span class="vs ${e.priceVsMarket < -3 ? "cheap" : e.priceVsMarket > 3 ? "dear" : ""}">${e.priceVsMarket > 0 ? "+" : ""}${e.priceVsMarket}% ${tr("vs rynek", "vs market")}</span>` : `<span class="vs">${tr("mało porównań", "few comparables")}</span>`;
+  const chips = [l.year, l.mileageKm != null ? fmt(l.mileageKm) + " km" : null, l.fuel, l.gearbox, l.engineCc ? fmt(l.engineCc) + " cm³" : null, l.powerHp ? l.powerHp + " KM" : null].filter(Boolean).map((c) => `<span class="chip">${esc(c)}</span>`).join("");
+  const red = (e.red || []).map((r) => `<span class="chip red">⚠ ${esc(tr(r.pl, r.en))}</span>`).join("");
+  const good = (e.good || []).slice(0, 3).map((r) => `<span class="chip ok">✓ ${esc(tr(r.pl, r.en))}</span>`).join("");
+  const drop = l.priceDrop ? `<span class="chip ok">↓ ${l.priceDrop}% ${tr("obniżka", "price drop")}</span>` : "";
+  const med = e.medianPrice ? `${tr("Mediana podobnych", "Similar cars median")}: ${fmt(e.medianPrice)} zł (${e.comparables})` : "";
+  const kmy = e.kmPerYear ? ` · ${fmt(e.kmPerYear)} km/${tr("rok", "year")}` : "";
+  return `<article class="card">
+    <div class="ph${l.photo ? "" : " nophoto"}">${l.photo ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(l.photo)}" alt="" onerror="this.remove()">` : ""}
+      ${isNew ? `<span class="badge">🆕 ${tr("Nowe dziś", "New today")}</span>` : ""}
+      <span class="score ${labelOf(e.score)}" title="${tr("Ocena okazji", "Deal score")}">${e.score ?? "–"}</span></div>
+    <div class="body">
+      <a class="title" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title || (l.make + " " + (l.model || "")))}</a>
+      <div><span class="price">${fmt(l.price)} ${l.currency === "PLN" ? "zł" : esc(l.currency)}</span> ${l.negotiable ? `<span class="chip">${tr("do negocjacji", "negotiable")}</span>` : ""} ${vs}</div>
+      <div class="chips">${chips}</div>
+      ${red || good || drop ? `<div class="chips">${red}${drop}${good}</div>` : ""}
+      <div class="meta">${esc(med)}${kmy}<br>${esc([[l.city, l.region].filter(Boolean).join(", "), SOURCE_NAMES[l.source] || l.source, l.sellerType === "dealer" ? tr("firma", "dealer") : l.sellerType === "private" ? tr("prywatny", "private") : "", e.totalCost ? `${tr("z kosztami ok.", "with costs approx.")} ${fmt(e.totalCost)} zł` : ""].filter(Boolean).join(" · "))}</div>
+    </div></article>`;
+}
+
+function render() {
+  const listView = TAB === "deals" || TAB === "new";
+  $("view-list").classList.toggle("hidden", !listView);
+  $("view-check").classList.toggle("hidden", TAB !== "check");
+  $("view-about").classList.toggle("hidden", TAB !== "about");
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === TAB));
+  if (!listView) return;
+  const L = filtered();
+  if (!REPORT.listings.length) {
+    $("summary").textContent = "";
+    $("list").innerHTML = `<div class="empty">${tr("Brak danych. Uruchom skan w GitHub Actions (Scan car portals → Run workflow).", "No data yet. Run the scan in GitHub Actions (Scan car portals → Run workflow).")}</div>`;
+    $("moreBtn").classList.add("hidden");
+    return;
+  }
+  $("summary").textContent = tr(`${L.length} ogłoszeń z ${REPORT.listings.length} · nowych dziś: ${REPORT.newToday || 0}`, `${L.length} listings of ${REPORT.listings.length} · new today: ${REPORT.newToday || 0}`);
+  $("list").innerHTML = L.length ? L.slice(0, SHOWN).map(cardHtml).join("") : `<div class="empty">${tr("Nic nie pasuje do filtrów.", "Nothing matches the filters.")}</div>`;
+  $("moreBtn").classList.toggle("hidden", L.length <= SHOWN);
+}
+
+// ---------- Check a single listing ----------
+async function fetchPage(url) {
+  const tries = [
+    () => fetch("/api/fetch?url=" + encodeURIComponent(url)).then((r) => r.ok ? r.text() : ""),
+    () => fetch("https://r.jina.ai/" + url, { headers: { "x-return-format": "html" } }).then((r) => r.ok ? r.text() : "")
+  ];
+  for (const t of tries) {
+    try { const body = await t(); if (body && body.length > 600 && !/captcha|access denied/i.test(body.slice(0, 4000))) return body; } catch (e) {}
+  }
+  return null;
+}
+async function checkListing() {
+  const url = $("checkUrl").value.trim();
+  const out = $("checkOut");
+  if (!/^https:\/\/(?:[\w-]+\.)?(?:otomoto|olx|sprzedajemy)\.pl\//.test(url)) { out.innerHTML = `<div class="empty">${tr("Podaj link z Otomoto, OLX lub Sprzedajemy.", "Enter a link from Otomoto, OLX or Sprzedajemy.")}</div>`; return; }
+  out.innerHTML = `<div class="empty">${tr("Wczytuję ogłoszenie…", "Loading the listing…")}</div>`;
+  const html = await fetchPage(url);
+  if (!html) { out.innerHTML = `<div class="empty">${tr("Nie udało się wczytać strony. Portal mógł zablokować odczyt – spróbuj później.", "Couldn't load the page. The portal may have blocked the read – try again later.")}</div>`; return; }
+  const l = SP.parseDetails(html, url);
+  const e = CE.evaluate(l, MARKET);
+  const rows = e.costs.items.map((c) => `<tr><td>${esc(tr(c.pl, c.en))}${c.estimate ? " <small>(" + tr("szac.", "est.") + ")</small>" : ""}</td><td>${fmt(c.amount)} zł</td></tr>`).join("");
+  const listing = Object.assign({}, l, { eval: { score: e.score, priceVsMarket: e.priceVsMarket, medianPrice: e.medianPrice, comparables: e.comparables, kmPerYear: e.kmPerYear, red: e.red, good: e.good, totalCost: e.costs.total } });
+  const notes = e.notes.map((n) => `<li>${esc(tr(n.pl, n.en))}</li>`).join("");
+  const parts = Object.entries(e.parts).map(([k, v]) => `${({ price: tr("cena", "price"), mileage: tr("przebieg", "mileage"), age: tr("wiek", "age"), flags: tr("opis", "description"), info: tr("dane", "data") })[k]} ${v}`).join(" · ");
+  out.innerHTML = `<div class="list">${cardHtml(listing)}</div>
+    <div class="panel" style="margin-top:12px"><h2>${tr("Ocena", "Score")}: ${e.score}/100</h2><p class="summary">${parts}</p>
+    ${e.medianPrice ? "" : `<p class="summary">${tr("Za mało podobnych aut w ostatnim skanie, by porównać cenę.", "Not enough similar cars in the latest scan to compare the price.")}</p>`}
+    <h2>${tr("Koszt zakupu", "Purchase cost")}</h2><table class="costs"><tr><td>${tr("Cena", "Price")}</td><td>${fmt(l.price)} zł</td></tr>${rows}<tr><td><b>${tr("Razem", "Total")}</b></td><td><b>${fmt(e.costs.total)} zł</b></td></tr></table>
+    <h2 style="margin-top:12px">${tr("Zapytaj sprzedawcę", "Ask the seller")}</h2><ul>
+      <li>${tr("Numer VIN i data pierwszej rejestracji – sprawdź na historiapojazdu.gov.pl", "VIN and first registration date – check at historiapojazdu.gov.pl")}</li>
+      <li>${tr("Faktury za serwis, ostatnia wymiana rozrządu i oleju", "Service invoices, last timing belt and oil change")}</li>
+      <li>${tr("Czy auto było sprowadzone, z jakiego kraju i czy było uszkodzone", "Was it imported, from which country, any damage")}</li>
+      <li>${tr("Zgoda na przegląd w niezależnym warsztacie i pomiar lakieru", "Consent to an independent garage check and paint-thickness test")}</li>
+      ${notes}</ul></div>`;
+}
+
+// ---------- boot ----------
+async function boot() {
+  try {
+    const r = await fetch("data/report.json", { cache: "no-cache" });
+    if (r.ok) REPORT = await r.json();
+  } catch (e) { console.warn("report not loaded", e); }
+  REPORT.listings = REPORT.listings || [];
+  MARKET = CE.buildMarket(REPORT.listings);
+  setupFilters();
+  loadFilters();
+  updateModels();
+  loadFilters();
+  applyLang();
+}
+$("tabs").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; TAB = b.dataset.tab; SHOWN = 60; render(); });
+$("langBtn").addEventListener("click", () => { LANG = LANG === "en" ? "pl" : "en"; localStorage.setItem("lang", LANG); applyLang(); });
+$("filters").addEventListener("input", (ev) => { if (ev.target.id === "fMake") { $("fModel").value = ""; updateModels(); } SHOWN = 60; saveFilters(); render(); });
+$("fReset").addEventListener("click", () => { FILTER_IDS.forEach((id) => { const el = $(id); if (el.type === "checkbox") el.checked = false; else el.value = id === "fSort" ? "score" : ""; }); updateModels(); saveFilters(); render(); });
+$("moreBtn").addEventListener("click", () => { SHOWN += 60; render(); });
+$("checkBtn").addEventListener("click", checkListing);
+$("checkUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") checkListing(); });
+boot();
+</script>
+</body>
+</html>

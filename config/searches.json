@@ -1,0 +1,22 @@
+{
+  "_comment": "Edit criteria and pages here. Listings outside the criteria are dropped after reading. Portals: otomoto, olx (allowed JSON API), sprzedajemy (plain list, filtered in code).",
+  "criteria": {
+    "priceMin": 10000,
+    "priceMax": 120000,
+    "yearMin": 2012,
+    "mileageMax": 250000,
+    "fuels": [],
+    "gearbox": null,
+    "makes": [],
+    "regions": [],
+    "excludeDamaged": true
+  },
+  "pages": { "otomoto": 5, "olx": 5, "sprzedajemy": 3 },
+  "watch": [
+    { "make": "toyota", "model": "corolla" },
+    { "make": "skoda", "model": "octavia" }
+  ],
+  "keepDays": 30,
+  "maxListings": 3000,
+  "delayMs": 2500
+}
