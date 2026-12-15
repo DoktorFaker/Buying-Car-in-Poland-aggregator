@@ -3,8 +3,8 @@
   "criteria": {
     "priceMin": 3000,
     "priceMax": null,
-    "yearMin": 2012,
-    "mileageMax": 250000,
+    "yearMin": null,
+    "mileageMax": null,
     "fuels": [],
     "gearbox": null,
     "makes": [],
