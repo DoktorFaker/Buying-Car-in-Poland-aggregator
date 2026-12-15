@@ -10,9 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download
+        env:
+          URLS: ${{ github.event.inputs.urls }}
         run: |
           mkdir out; i=0
-          for u in ${{ github.event.inputs.urls }}; do i=$((i+1)); curl -sSL -m 30 -A "Mozilla/5.0 (compatible; car-aggregator-pl/1.0; personal use)" -H "accept-language: pl-PL" -o out/$i.html -w "$i %{http_code} %{size_download} $u\n" "$u" || true; sleep 2; done
+          for u in $URLS; do i=$((i+1)); curl -sSL -m 30 -A "Mozilla/5.0 (compatible; car-aggregator-pl/1.0; personal use)" -H "accept-language: pl-PL" -o out/$i.html -w "$i %{http_code} %{size_download} $u\n" "$u" || true; sleep 2; done
       - uses: actions/upload-artifact@v4
         with:
           name: probe
