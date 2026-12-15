@@ -52,6 +52,8 @@ table.costs td{padding:4px 0;border-bottom:1px solid var(--line)}
 table.costs td:last-child{text-align:right;white-space:nowrap}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .row input{flex:1;min-width:220px}
+#fSearch{min-width:120px;font-weight:600}
+.summary{scroll-margin-top:110px}
 .hidden{display:none!important}
 .more{margin:14px auto;display:block}
 </style>
@@ -96,6 +98,7 @@ table.costs td:last-child{text-align:right;white-space:nowrap}
       </div>
       <div class="row" style="margin-top:10px">
         <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="fHideFlags"> <span data-t="Ukryj ogłoszenia z ostrzeżeniami|Hide listings with warnings">Ukryj ogłoszenia z ostrzeżeniami</span></label>
+        <button class="btn primary" id="fSearch" type="button" data-t="Szukaj|Search">Szukaj</button>
         <button class="btn" id="fReset" type="button" data-t="Wyczyść|Reset">Wyczyść</button>
       </div>
     </div>
@@ -315,7 +318,10 @@ async function boot() {
 }
 $("tabs").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; TAB = b.dataset.tab; SHOWN = 60; render(); });
 $("langBtn").addEventListener("click", () => { LANG = LANG === "en" ? "pl" : "en"; localStorage.setItem("lang", LANG); applyLang(); });
-$("filters").addEventListener("input", (ev) => { if (ev.target.id === "fMake") { $("fModel").value = ""; updateModels(); } SHOWN = 60; saveFilters(); render(); });
+function search() { SHOWN = 60; saveFilters(); render(); $("summary").scrollIntoView({ behavior: "smooth", block: "start" }); }
+$("filters").addEventListener("input", (ev) => { if (ev.target.id === "fMake") { $("fModel").value = ""; updateModels(); } if (ev.target.id === "fSort") { saveFilters(); render(); } });
+$("filters").addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.tagName === "INPUT") search(); });
+$("fSearch").addEventListener("click", search);
 $("fReset").addEventListener("click", () => { FILTER_IDS.forEach((id) => { const el = $(id); if (el.type === "checkbox") el.checked = false; else el.value = id === "fSort" ? "score" : ""; }); updateModels(); saveFilters(); render(); });
 $("moreBtn").addEventListener("click", () => { SHOWN += 60; render(); });
 $("checkBtn").addEventListener("click", checkListing);
