@@ -274,7 +274,7 @@ function cardHtml(l) {
   const kmy = e.kmPerYear ? ` · ${fmt(e.kmPerYear)} km/${tr("rok", "year")}` : "";
   return `<article class="card">
     <div class="ph${l.photo ? "" : " nophoto"}">${l.photo ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(l.photo)}" alt="" onerror="this.remove()">` : ""}
-      ${isNew ? `<span class="badge">🆕 ${tr("Nowe dziś", "New today")}</span>` : ""}
+      ${isNew ? `<span class="badge">🆕 ${tr("Nowe dziś", "New today")}</span>` : l.live ? `<span class="badge">⚡ ${tr("na żywo", "live")}</span>` : ""}
       <span class="score ${labelOf(e.score)}" title="${tr("Ocena okazji", "Deal score")}">${e.score ?? "–"}</span></div>
     <div class="body">
       <a class="title" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title || (l.make + " " + (l.model || "")))}</a>
@@ -343,6 +343,56 @@ async function checkListing() {
       ${notes}</ul></div>`;
 }
 
+
+
+// ---------- Live search for models the daily scan has few of ----------
+const LIVE_DONE = new Set();
+function slugify(x) { return SP.fold(x).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+function modelSlugs(make, model) {
+  const f = SP.fold(model);
+  let m;
+  if ((m = f.match(/^klasa ([a-z]+)$/))) return [m[1] + "-klasa", "klasa-" + m[1]];
+  return [slugify(model)];
+}
+async function liveSearch(make, model, onStatus) {
+  const key = make + "|" + model;
+  if (LIVE_DONE.has(key)) return 0;
+  LIVE_DONE.add(key);
+  const mk = window.CarModels.slug(make) || slugify(make);
+  const urls = [];
+  for (const ms of modelSlugs(make, model)) {
+    urls.push(["otomoto", `https://www.otomoto.pl/osobowe/${mk}/${ms}?search[order]=created_at_first:desc`]);
+    urls.push(["otomoto", `https://www.otomoto.pl/osobowe/${mk}/${ms}?search[order]=created_at_first:desc&page=2`]);
+    urls.push(["olx", `https://www.olx.pl/motoryzacja/samochody/${mk}/${ms}/?search[order]=created_at:desc`]);
+  }
+  const have = new Set(REPORT.listings.map((l) => l.key));
+  const fm = SP.fold(model);
+  let added = 0, done = 0;
+  await Promise.all(urls.map(async ([src, url]) => {
+    const body = await fetchPage(url);
+    done++;
+    if (onStatus) onStatus(done, urls.length);
+    if (!body) return;
+    for (const l of SP.parseResults(src, body, url)) {
+      if (have.has(l.key) || !l.price || l.make !== make) continue;
+      if (l.model && SP.fold(l.model) !== fm) continue;
+      l.model = model;
+      l.live = true;
+      l.firstSeen = null;
+      have.add(l.key);
+      REPORT.listings.push(l);
+      added++;
+    }
+  }));
+  if (added) {
+    MARKET = CE.buildMarket(REPORT.listings);
+    for (const l of REPORT.listings) if (l.live || (l.make === make && l.model === model)) {
+      const e = CE.evaluate(l, MARKET);
+      l.eval = { score: e.score, label: e.label, parts: e.parts, medianPrice: e.medianPrice, priceVsMarket: e.priceVsMarket, comparables: e.comparables, kmPerYear: e.kmPerYear, red: e.red, good: e.good, totalCost: e.costs.total, notes: e.notes };
+    }
+  }
+  return added;
+}
 
 // ---------- Model analysis ----------
 let A_INIT = false;
@@ -443,7 +493,16 @@ function openAnalysis(make, model) {
   TAB = "analysis"; render(); window.scrollTo({ top: 0 });
 }
 $("aMake").addEventListener("change", () => { aModels(); });
-$("aGo").addEventListener("click", () => { localStorage.setItem("aMake", $("aMake").value); localStorage.setItem("aModel", $("aModel").value); renderAnalysis(); });
+$("aGo").addEventListener("click", async () => {
+  const mk = $("aMake").value, md = $("aModel").value;
+  localStorage.setItem("aMake", mk); localStorage.setItem("aModel", md);
+  renderAnalysis();
+  if (modelStats(mk, md).n < 15 && !LIVE_DONE.has(mk + "|" + md)) {
+    $("analysisOut").insertAdjacentHTML("afterbegin", `<div class="empty" id="aLive">${tr(`Szukam ${esc(mk)} ${esc(md)} na żywo w Otomoto i OLX…`, `Searching ${esc(mk)} ${esc(md)} live on Otomoto and OLX…`)}</div>`);
+    await liveSearch(mk, md);
+    aModels(md); renderAnalysis();
+  }
+});
 document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-analyse]"); if (!b) return; const [mk, md] = b.dataset.analyse.split("|"); if (mk && md) openAnalysis(mk, md); });
 
 // ---------- boot ----------
@@ -465,7 +524,18 @@ async function boot() {
 }
 $("tabs").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; TAB = b.dataset.tab; SHOWN = 60; history.replaceState(null, "", "#" + TAB); render(); });
 $("langBtn").addEventListener("click", () => { LANG = LANG === "en" ? "pl" : "en"; localStorage.setItem("lang", LANG); applyLang(); });
-function search() { SHOWN = 60; saveFilters(); render(); $("summary").scrollIntoView({ behavior: "smooth", block: "start" }); }
+async function search() {
+  SHOWN = 60; saveFilters(); render();
+  $("summary").scrollIntoView({ behavior: "smooth", block: "start" });
+  const mk = $("fMake").value, md = $("fModel").value;
+  if (mk && md && filtered().length < 15 && !LIVE_DONE.has(mk + "|" + md)) {
+    $("summary").textContent = tr(`Mało ogłoszeń w codziennym skanie – szukam ${mk} ${md} na żywo w Otomoto i OLX…`, `Few listings in the daily scan – searching ${mk} ${md} live on Otomoto and OLX…`);
+    const n = await liveSearch(mk, md, (d, t) => { $("summary").textContent = tr(`Szukam na żywo… ${d}/${t}`, `Searching live… ${d}/${t}`); });
+    const keep = md; setupFilters(); $("fMake").value = mk; updateModels(); $("fModel").value = keep;
+    render();
+    $("summary").textContent += " · " + (n ? tr(`dodano ${n} z wyszukiwania na żywo`, `${n} added from the live search`) : tr("wyszukiwanie na żywo nic nie dodało", "the live search added nothing"));
+  }
+}
 $("filters").addEventListener("input", (ev) => { if (ev.target.id === "fMake") { $("fModel").value = ""; updateModels(); } if (ev.target.id === "fSort") { saveFilters(); render(); } });
 $("filters").addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.tagName === "INPUT") search(); });
 $("fSearch").addEventListener("click", search);

@@ -1,8 +1,8 @@
 {
   "_comment": "Edit criteria and pages here. 'brands' empty = every make in lib/models.js (brandPages pages each, newest first); 'watch' = extra model pages (watchPages each). Damaged cars are kept and marked; filter them in the site.",
   "criteria": {
-    "priceMin": 10000,
-    "priceMax": 120000,
+    "priceMin": 3000,
+    "priceMax": null,
     "yearMin": 2012,
     "mileageMax": 250000,
     "fuels": [],
