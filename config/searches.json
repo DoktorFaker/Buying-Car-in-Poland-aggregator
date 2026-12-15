@@ -1,5 +1,5 @@
 {
-  "_comment": "Edit criteria and pages here. Listings outside the criteria are dropped after reading. Portals: otomoto, olx (allowed JSON API), sprzedajemy (plain list, filtered in code).",
+  "_comment": "Edit criteria and pages here. Listings outside the criteria are dropped after reading. Portals: otomoto, olx (allowed JSON API), sprzedajemy (plain list, filtered in code). 'watch' = models read on their own model pages (watchPages pages each), on top of the general newest lists; slugs as in the portals' URLs.",
   "criteria": {
     "priceMin": 10000,
     "priceMax": 120000,
@@ -11,12 +11,234 @@
     "regions": [],
     "excludeDamaged": true
   },
-  "pages": { "otomoto": 5, "olx": 5, "sprzedajemy": 3 },
+  "pages": {
+    "otomoto": 5,
+    "olx": 5,
+    "sprzedajemy": 3
+  },
   "watch": [
-    { "make": "toyota", "model": "corolla" },
-    { "make": "skoda", "model": "octavia" }
+    {
+      "make": "toyota",
+      "model": "corolla"
+    },
+    {
+      "make": "toyota",
+      "model": "yaris"
+    },
+    {
+      "make": "toyota",
+      "model": "rav4"
+    },
+    {
+      "make": "toyota",
+      "model": "auris"
+    },
+    {
+      "make": "toyota",
+      "model": "c-hr"
+    },
+    {
+      "make": "skoda",
+      "model": "octavia"
+    },
+    {
+      "make": "skoda",
+      "model": "fabia"
+    },
+    {
+      "make": "skoda",
+      "model": "superb"
+    },
+    {
+      "make": "skoda",
+      "model": "karoq"
+    },
+    {
+      "make": "skoda",
+      "model": "kodiaq"
+    },
+    {
+      "make": "volkswagen",
+      "model": "golf"
+    },
+    {
+      "make": "volkswagen",
+      "model": "passat"
+    },
+    {
+      "make": "volkswagen",
+      "model": "tiguan"
+    },
+    {
+      "make": "volkswagen",
+      "model": "polo"
+    },
+    {
+      "make": "volkswagen",
+      "model": "touran"
+    },
+    {
+      "make": "opel",
+      "model": "astra"
+    },
+    {
+      "make": "opel",
+      "model": "corsa"
+    },
+    {
+      "make": "opel",
+      "model": "insignia"
+    },
+    {
+      "make": "ford",
+      "model": "focus"
+    },
+    {
+      "make": "ford",
+      "model": "fiesta"
+    },
+    {
+      "make": "ford",
+      "model": "mondeo"
+    },
+    {
+      "make": "ford",
+      "model": "kuga"
+    },
+    {
+      "make": "audi",
+      "model": "a4"
+    },
+    {
+      "make": "audi",
+      "model": "a3"
+    },
+    {
+      "make": "audi",
+      "model": "a6"
+    },
+    {
+      "make": "audi",
+      "model": "q5"
+    },
+    {
+      "make": "bmw",
+      "model": "seria-3"
+    },
+    {
+      "make": "bmw",
+      "model": "seria-5"
+    },
+    {
+      "make": "bmw",
+      "model": "x3"
+    },
+    {
+      "make": "mercedes-benz",
+      "model": "c-klasa"
+    },
+    {
+      "make": "mercedes-benz",
+      "model": "e-klasa"
+    },
+    {
+      "make": "renault",
+      "model": "clio"
+    },
+    {
+      "make": "renault",
+      "model": "megane"
+    },
+    {
+      "make": "dacia",
+      "model": "duster"
+    },
+    {
+      "make": "dacia",
+      "model": "sandero"
+    },
+    {
+      "make": "hyundai",
+      "model": "i30"
+    },
+    {
+      "make": "hyundai",
+      "model": "tucson"
+    },
+    {
+      "make": "kia",
+      "model": "ceed"
+    },
+    {
+      "make": "kia",
+      "model": "sportage"
+    },
+    {
+      "make": "nissan",
+      "model": "qashqai"
+    },
+    {
+      "make": "mazda",
+      "model": "3"
+    },
+    {
+      "make": "mazda",
+      "model": "cx-5"
+    },
+    {
+      "make": "honda",
+      "model": "civic"
+    },
+    {
+      "make": "honda",
+      "model": "cr-v"
+    },
+    {
+      "make": "peugeot",
+      "model": "308"
+    },
+    {
+      "make": "peugeot",
+      "model": "3008"
+    },
+    {
+      "make": "citroen",
+      "model": "c4"
+    },
+    {
+      "make": "fiat",
+      "model": "500"
+    },
+    {
+      "make": "fiat",
+      "model": "tipo"
+    },
+    {
+      "make": "seat",
+      "model": "leon"
+    },
+    {
+      "make": "seat",
+      "model": "ibiza"
+    },
+    {
+      "make": "volvo",
+      "model": "xc60"
+    },
+    {
+      "make": "volvo",
+      "model": "v60"
+    },
+    {
+      "make": "suzuki",
+      "model": "vitara"
+    }
   ],
   "keepDays": 30,
   "maxListings": 3000,
-  "delayMs": 2500
+  "delayMs": 2500,
+  "watchPages": {
+    "otomoto": 1,
+    "olx": 1
+  }
 }
