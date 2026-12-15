@@ -116,8 +116,10 @@ export async function runScan({ cfg, fetcher = fetchText, previous = { listings:
       l.priceDrop = first > l.price ? Math.round((first - l.price) / first * 100) : 0;
     }
   }
-  listings.sort((a, b) => b.eval.score - a.eval.score);
+  // keep the most recently seen listings when over the limit (not the best scored, so damaged and plain ones stay)
+  listings.sort((a, b) => String(b.lastSeen).localeCompare(String(a.lastSeen)) || String(b.firstSeen).localeCompare(String(a.firstSeen)));
   listings = listings.slice(0, cfg.maxListings || 3000);
+  listings.sort((a, b) => b.eval.score - a.eval.score);
   const fresh = listings.filter((l) => l.firstSeen === today);
   const bySource = {};
   for (const l of listings) bySource[l.source] = (bySource[l.source] || 0) + 1;
