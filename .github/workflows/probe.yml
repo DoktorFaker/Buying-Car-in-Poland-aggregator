@@ -5,17 +5,26 @@ on:
       urls:
         description: "Space-separated URLs to download for parser development"
         required: true
+      pattern:
+        description: "Regex; print text around the first matches in each page"
+        required: false
+        default: "oferta"
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Download
+      - name: Download and show snippets
         env:
           URLS: ${{ github.event.inputs.urls }}
+          PAT: ${{ github.event.inputs.pattern }}
         run: |
           mkdir out; i=0
           for u in $URLS; do i=$((i+1)); curl -sSL -m 30 -A "Mozilla/5.0 (compatible; car-aggregator-pl/1.0; personal use)" -H "accept-language: pl-PL" -o out/$i.html -w "$i %{http_code} %{size_download} $u\n" "$u" || true; sleep 2; done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: probe
-          path: out/
+          node -e '
+            const fs=require("fs");const re=new RegExp(process.env.PAT,"g");
+            for (const f of fs.readdirSync("out").sort()) {
+              const s=fs.readFileSync("out/"+f,"utf8");
+              console.log("\n######## "+f+" len="+s.length+" next="+s.includes("__NEXT_DATA__")+" ldjson="+(s.match(/application\/ld\+json/g)||[]).length+" nuxt="+s.includes("__NUXT__"));
+              let m,n=0;re.lastIndex=0;
+              while((m=re.exec(s))&&n<3){console.log("---- @"+m.index);console.log(s.slice(Math.max(0,m.index-300),m.index+1500).replace(/\s+/g," "));n++;re.lastIndex=m.index+3000;}
+            }'
