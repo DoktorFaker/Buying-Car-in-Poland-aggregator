@@ -57,6 +57,14 @@ table.costs td:last-child{text-align:right;white-space:nowrap}
 .summary{scroll-margin-top:110px}
 .hidden{display:none!important}
 .more{margin:14px auto;display:block}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.meter{display:flex;gap:3px;margin:2px 0 8px}.meter i{flex:1;height:8px;border-radius:3px;background:var(--chip)}
+.meter i.on{background:var(--accent)}.meter.good i.on{background:var(--good)}.meter.bad i.on{background:var(--bad)}.meter.mid i.on{background:var(--fair)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:6px 0 4px}
+.stat{background:var(--chip);border-radius:10px;padding:8px 10px}.stat b{display:block;font-size:18px}.stat span{font-size:12px;color:var(--muted)}
+.tw{overflow-x:auto}table.t{border-collapse:collapse;width:100%;font-size:13.5px}table.t td,table.t th{white-space:nowrap}table.t td:first-child{white-space:normal}table.t th,table.t td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}table.t th:first-child,table.t td:first-child{text-align:left}
+ul.tight{margin:4px 0 8px;padding-left:20px}ul.tight li{margin:2px 0}
+.note{font-size:12.5px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -68,6 +76,7 @@ table.costs td:last-child{text-align:right;white-space:nowrap}
   <nav id="tabs">
     <button data-tab="deals" class="on" id="tabDeals">Okazje</button>
     <button data-tab="new" id="tabNew">🆕 Nowe dziś</button>
+    <button data-tab="analysis" id="tabAnalysis">Analiza modelu</button>
     <button data-tab="check" id="tabCheck">Oceń ogłoszenie</button>
     <button data-tab="about" id="tabAbout">Jak to działa</button>
   </nav>
@@ -88,6 +97,7 @@ table.costs td:last-child{text-align:right;white-space:nowrap}
         <label><span data-t="Województwo|Region">Województwo</span><select id="fRegion"><option value="" data-t="Cała Polska|All Poland">Cała Polska</option></select></label>
         <label><span data-t="Portal|Portal">Portal</span><select id="fSource"><option value="" data-t="Wszystkie|All">Wszystkie</option></select></label>
         <label><span data-t="Sprzedawca|Seller">Sprzedawca</span><select id="fSeller"><option value="" data-t="Dowolny|Any">Dowolny</option><option value="private" data-t="Prywatny|Private">Prywatny</option><option value="dealer" data-t="Firma / dealer|Dealer">Firma / dealer</option></select></label>
+        <label><span data-t="Stan|Condition">Stan</span><select id="fDamage"><option value="no" data-t="Nieuszkodzone|Not damaged">Nieuszkodzone</option><option value="" data-t="Wszystkie|All">Wszystkie</option><option value="yes" data-t="Tylko uszkodzone|Damaged only">Tylko uszkodzone</option></select></label>
         <label><span data-t="Sortuj|Sort by">Sortuj</span><select id="fSort">
           <option value="score" data-t="Najlepsza ocena|Best score">Najlepsza ocena</option>
           <option value="cheapVsMarket" data-t="Najtańsze vs rynek|Cheapest vs market">Najtańsze vs rynek</option>
@@ -108,6 +118,21 @@ table.costs td:last-child{text-align:right;white-space:nowrap}
     <button class="btn more hidden" id="moreBtn" type="button" data-t="Pokaż więcej|Show more">Pokaż więcej</button>
   </section>
 
+  <section id="view-analysis" class="hidden">
+    <div class="panel">
+      <h2 data-t="Analiza modelu|Model analysis">Analiza modelu</h2>
+      <p class="summary" data-t="Wybierz markę i model: ceny z ostatniego skanu, porównanie z konkurentami, niezawodność, koszt części, typowe usterki i co sprawdzić przed zakupem.|Pick a make and model: prices from the latest scan, comparison with rivals, reliability, parts cost, typical faults and what to check before buying.">Wybierz markę i model.</p>
+      <div class="grid">
+        <label><span data-t="Marka|Make">Marka</span><select id="aMake"></select></label>
+        <label><span data-t="Model|Model">Model</span><select id="aModel"></select></label>
+        <label><span data-t="Rok od|Year from">Rok od</span><input id="aYearMin" type="number" inputmode="numeric"></label>
+        <label><span data-t="Rok do|Year to">Rok do</span><input id="aYearMax" type="number" inputmode="numeric"></label>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="aGo" type="button" data-t="Analizuj|Analyse">Analizuj</button></div>
+    </div>
+    <div id="analysisOut"></div>
+  </section>
+
   <section id="view-check" class="hidden">
     <div class="panel">
       <h2 data-t="Oceń konkretne ogłoszenie|Check a specific listing">Oceń konkretne ogłoszenie</h2>
@@ -121,20 +146,24 @@ table.costs td:last-child{text-align:right;white-space:nowrap}
     <div class="panel" id="aboutPl">
       <h2>Jak to działa</h2>
       <p>Codziennie rano skrypt czyta najnowsze ogłoszenia samochodów osobowych z <b>Otomoto</b>, <b>OLX</b> (publiczne API dozwolone w robots.txt) i <b>Sprzedajemy</b>, zgodnie z ich plikami robots.txt. Ogłoszenia spoza kryteriów z <code>config/searches.json</code> są pomijane.</p>
-      <p><b>Ocena /100:</b> cena na tle podobnych aut (ta sama marka i model, rocznik ±1) – 45 pkt; przebieg na rok (do 8 tys. km/rok bez kar) – 20; wiek – 10; ostrzeżenia i plusy z opisu (uszkodzony, cesja, anglik / Salon Polska, ASO, pierwszy właściciel) – 15; kompletność danych – 10. Auta uszkodzone mają ocenę najwyżej 45.</p>
+      <p><b>Ocena /100:</b> cena na tle podobnych aut (ta sama marka i model, rocznik ±1) – 45 pkt; przebieg na rok (do 8 tys. km/rok bez kar) – 20; wiek – 10; ostrzeżenia i plusy z opisu (uszkodzony, cesja, anglik / Salon Polska, ASO, pierwszy właściciel) – 15; kompletność danych – 10. Auta uszkodzone mają ocenę najwyżej 45 i domyślnie są ukryte (filtr „Stan”).</p>
+      <p><b>Analiza modelu</b> pokazuje ceny według rocznika z ostatniego skanu, porównanie z konkurentami z tego samego segmentu, orientacyjną niezawodność, koszt części, częstotliwość napraw, typowe usterki i listę rzeczy do sprawdzenia.</p>
       <p><b>Koszt zakupu</b> to cena + PCC 2% przy zakupie od osoby prywatnej + rejestracja + przegląd przed zakupem (szacunki). Przed zakupem zawsze sprawdź VIN na historiapojazdu.gov.pl.</p>
     </div>
     <div class="panel hidden" id="aboutEn">
       <h2>How it works</h2>
       <p>Every morning a script reads the newest passenger-car listings from <b>Otomoto</b>, <b>OLX</b> (public API allowed by its robots.txt) and <b>Sprzedajemy</b>, following their robots.txt files. Listings outside the criteria in <code>config/searches.json</code> are skipped.</p>
-      <p><b>Score /100:</b> price against similar cars (same make and model, year ±1) – 45 points; mileage per year (no penalty up to 8,000 km/year) – 20; age – 10; warnings and pluses in the text (damaged, lease transfer, right-hand drive / bought new in Poland, dealer service, first owner) – 15; data completeness – 10. Damaged cars score 45 at most.</p>
+      <p><b>Score /100:</b> price against similar cars (same make and model, year ±1) – 45 points; mileage per year (no penalty up to 8,000 km/year) – 20; age – 10; warnings and pluses in the text (damaged, lease transfer, right-hand drive / bought new in Poland, dealer service, first owner) – 15; data completeness – 10. Damaged cars score 45 at most and are hidden by default (Condition filter).</p>
+      <p><b>Model analysis</b> shows prices by year from the latest scan, a comparison with rivals in the same segment, indicative reliability, parts cost, repair frequency, typical faults and a checklist.</p>
       <p><b>Purchase cost</b> is price + 2% PCC tax when buying from a private person + registration + a pre-purchase inspection (estimates). Always check the VIN at historiapojazdu.gov.pl before buying.</p>
     </div>
   </section>
 </main>
 
+<script src="lib/models.js"></script>
 <script src="lib/search-parser.js"></script>
 <script src="lib/evaluate.js"></script>
+<script src="lib/model-guide.js"></script>
 <script>
 "use strict";
 const SP = window.SearchParser, CE = window.CarEval;
@@ -156,6 +185,7 @@ function applyLang() {
   $("tabDeals").textContent = tr("Okazje", "Best deals");
   $("tabNew").textContent = tr("🆕 Nowe dziś", "🆕 New today");
   $("tabCheck").textContent = tr("Oceń ogłoszenie", "Check a listing");
+  $("tabAnalysis").textContent = tr("Analiza modelu", "Model analysis");
   $("tabAbout").textContent = tr("Jak to działa", "How it works");
   $("fTitle").textContent = tr("Filtry", "Filters");
   $("aboutPl").classList.toggle("hidden", LANG === "en");
@@ -178,7 +208,9 @@ function fillSelect(id, values, labelFn) {
 function uniq(arr) { return [...new Set(arr.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pl")); }
 function setupFilters() {
   const L = REPORT.listings;
-  fillSelect("fMake", uniq(L.map((l) => l.make)));
+  const cnt = (arr) => arr.reduce((m, x) => (x && m.set(x, (m.get(x) || 0) + 1), m), new Map());
+  const mc = cnt(L.map((l) => l.make));
+  fillSelect("fMake", uniq(window.CarModels.makes().concat([...mc.keys()])), (v) => `${v} (${mc.get(v) || 0})`);
   fillSelect("fFuel", uniq(L.map((l) => l.fuel)));
   fillSelect("fRegion", uniq(L.map((l) => l.region)));
   fillSelect("fSource", uniq(L.map((l) => l.source)), (v) => SOURCE_NAMES[v] || v);
@@ -186,9 +218,12 @@ function setupFilters() {
 }
 function updateModels() {
   const mk = $("fMake").value;
-  fillSelect("fModel", uniq(REPORT.listings.filter((l) => !mk || l.make === mk).map((l) => l.model)));
+  const own = REPORT.listings.filter((l) => !mk || l.make === mk).map((l) => l.model).filter(Boolean);
+  const c = own.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map());
+  const all = mk ? uniq(window.CarModels.models(mk).concat(own)) : uniq(own);
+  fillSelect("fModel", all, (v) => `${v} (${c.get(v) || 0})`);
 }
-const FILTER_IDS = ["fMake", "fModel", "fPriceMin", "fPriceMax", "fYearMin", "fKmMax", "fFuel", "fGear", "fRegion", "fSource", "fSeller", "fSort", "fHideFlags"];
+const FILTER_IDS = ["fDamage", "fMake", "fModel", "fPriceMin", "fPriceMax", "fYearMin", "fKmMax", "fFuel", "fGear", "fRegion", "fSource", "fSeller", "fSort", "fHideFlags"];
 function saveFilters() { const o = {}; FILTER_IDS.forEach((id) => { const el = $(id); o[id] = el.type === "checkbox" ? el.checked : el.value; }); localStorage.setItem("filters", JSON.stringify(o)); }
 function loadFilters() { try { const o = JSON.parse(localStorage.getItem("filters") || "{}"); FILTER_IDS.forEach((id) => { if (o[id] == null) return; const el = $(id); if (el.type === "checkbox") el.checked = o[id]; else el.value = o[id]; }); } catch (e) {} }
 
@@ -209,6 +244,8 @@ function filtered() {
     if (v("fRegion") && l.region !== v("fRegion")) return false;
     if (v("fSource") && l.source !== v("fSource")) return false;
     if (v("fSeller") && l.sellerType !== v("fSeller")) return false;
+    if (v("fDamage") === "no" && l.damaged) return false;
+    if (v("fDamage") === "yes" && !l.damaged) return false;
     if ($("fHideFlags").checked && l.eval && l.eval.red && l.eval.red.length) return false;
     return true;
   });
@@ -244,6 +281,7 @@ function cardHtml(l) {
       <div><span class="price">${fmt(l.price)} ${l.currency === "PLN" ? "zł" : esc(l.currency)}</span> ${l.negotiable ? `<span class="chip">${tr("do negocjacji", "negotiable")}</span>` : ""} ${vs}</div>
       <div class="chips">${chips}</div>
       ${red || good || drop ? `<div class="chips">${red}${drop}${good}</div>` : ""}
+      ${l.make && l.model ? `<button class="linkbtn" type="button" data-analyse="${esc(l.make)}|${esc(l.model)}">📊 ${tr("Analiza modelu", "Model analysis")}: ${esc(l.make)} ${esc(l.model)}</button>` : ""}
       <div class="meta">${esc(med)}${kmy}<br>${esc([[l.city, l.region].filter(Boolean).join(", "), SOURCE_NAMES[l.source] || l.source, l.sellerType === "dealer" ? tr("firma", "dealer") : l.sellerType === "private" ? tr("prywatny", "private") : "", e.totalCost ? `${tr("z kosztami ok.", "with costs approx.")} ${fmt(e.totalCost)} zł` : ""].filter(Boolean).join(" · "))}</div>
     </div></article>`;
 }
@@ -252,6 +290,8 @@ function render() {
   const listView = TAB === "deals" || TAB === "new";
   $("view-list").classList.toggle("hidden", !listView);
   $("view-check").classList.toggle("hidden", TAB !== "check");
+  $("view-analysis").classList.toggle("hidden", TAB !== "analysis");
+  if (TAB === "analysis") renderAnalysis();
   $("view-about").classList.toggle("hidden", TAB !== "about");
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === TAB));
   if (!listView) return;
@@ -303,6 +343,109 @@ async function checkListing() {
       ${notes}</ul></div>`;
 }
 
+
+// ---------- Model analysis ----------
+let A_INIT = false;
+function setupAnalysis() {
+  const mc = REPORT.listings.reduce((m, l) => (l.make && m.set(l.make, (m.get(l.make) || 0) + 1), m), new Map());
+  const makes = uniq(window.CarModels.makes().concat([...mc.keys()]));
+  const sel = $("aMake");
+  sel.innerHTML = makes.map((m) => `<option value="${esc(m)}">${esc(m)} (${mc.get(m) || 0})</option>`).join("");
+  if (!A_INIT) { sel.value = localStorage.getItem("aMake") || "Toyota"; A_INIT = true; }
+  aModels(localStorage.getItem("aModel"));
+}
+function aModels(pick) {
+  const mk = $("aMake").value;
+  const own = REPORT.listings.filter((l) => l.make === mk).map((l) => l.model).filter(Boolean);
+  const c = own.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map());
+  const all = uniq(window.CarModels.models(mk).concat(own)).sort((a, b) => (c.get(b) || 0) - (c.get(a) || 0) || a.localeCompare(b, "pl"));
+  $("aModel").innerHTML = all.map((m) => `<option value="${esc(m)}">${esc(m)} (${c.get(m) || 0})</option>`).join("");
+  if (pick && all.includes(pick)) $("aModel").value = pick;
+}
+function meter(v, kind) {
+  const cls = kind === "high-good" ? (v >= 4 ? "good" : v >= 3 ? "mid" : "bad") : (v <= 2 ? "good" : v <= 3 ? "mid" : "bad");
+  return `<div class="meter ${cls}">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= v ? "on" : ""}"></i>`).join("")}</div>`;
+}
+const words = { rel: [["bardzo słaba", "very poor"], ["słaba", "poor"], ["przeciętna", "average"], ["dobra", "good"], ["bardzo dobra", "very good"]],
+  cost: [["bardzo tanie", "very cheap"], ["tanie", "cheap"], ["średnie", "average"], ["drogie", "expensive"], ["bardzo drogie", "very expensive"]],
+  freq: [["bardzo rzadko", "very rarely"], ["rzadko", "rarely"], ["przeciętnie", "average"], ["często", "often"], ["bardzo często", "very often"]] };
+const wtr = (arr, v) => tr(arr[v - 1][0], arr[v - 1][1]);
+const li = (arr) => arr.map((x) => `<li>${esc(tr(x[0], x[1]))}</li>`).join("");
+function modelStats(make, model, y1, y2) {
+  const all = REPORT.listings.filter((l) => l.make === make && l.model === model && (!y1 || (l.year && l.year >= y1)) && (!y2 || (l.year && l.year <= y2)));
+  const ok = all.filter((l) => !l.damaged && l.currency === "PLN");
+  const med = (a) => CE.median(a);
+  const years = {};
+  for (const l of ok) if (l.year) (years[l.year] = years[l.year] || []).push(l);
+  return {
+    all, ok, n: all.length, median: med(ok.map((l) => l.price)), medKm: med(ok.map((l) => l.mileageKm || 0)),
+    medYear: med(ok.map((l) => l.year || 0)),
+    damagedPct: all.length ? Math.round(all.filter((l) => l.damaged).length / all.length * 100) : null,
+    warnPct: all.length ? Math.round(all.filter((l) => l.eval && l.eval.red && l.eval.red.length).length / all.length * 100) : null,
+    privatePct: all.length ? Math.round(all.filter((l) => l.sellerType === "private").length / all.length * 100) : null,
+    byYear: Object.keys(years).sort((a, b) => b - a).map((y) => ({ y, n: years[y].length, med: med(years[y].map((l) => l.price)), min: Math.min(...years[y].map((l) => l.price)), km: med(years[y].map((l) => l.mileageKm || 0)) }))
+  };
+}
+function renderAnalysis() {
+  if (!$("aMake").options.length) setupAnalysis();
+  const make = $("aMake").value, model = $("aModel").value;
+  const y1 = Number($("aYearMin").value) || null, y2 = Number($("aYearMax").value) || null;
+  if (!make || !model) { $("analysisOut").innerHTML = ""; return; }
+  const st = modelStats(make, model, y1, y2);
+  const g = window.ModelGuide.get(make, model);
+  let h = `<div class="panel"><h2>${esc(make)} ${esc(model)}${y1 || y2 ? ` · ${y1 || ""}–${y2 || ""}` : ""}</h2>`;
+  if (st.n) {
+    h += `<div class="stats">
+      <div class="stat"><b>${st.n}</b><span>${tr("ogłoszeń w skanie", "listings in the scan")}</span></div>
+      <div class="stat"><b>${fmt(st.median)} zł</b><span>${tr("mediana ceny (nieuszkodzone)", "median price (not damaged)")}</span></div>
+      <div class="stat"><b>${fmt(st.medKm)} km</b><span>${tr("mediana przebiegu", "median mileage")}</span></div>
+      <div class="stat"><b>${st.damagedPct}%</b><span>${tr("uszkodzonych", "damaged")}</span></div>
+      <div class="stat"><b>${st.warnPct}%</b><span>${tr("z ostrzeżeniami w opisie", "with warnings in the ad")}</span></div>
+      <div class="stat"><b>${st.privatePct}%</b><span>${tr("od osób prywatnych", "from private sellers")}</span></div></div>`;
+    if (st.byYear.length) h += `<h2 style="margin-top:12px">${tr("Ceny według rocznika", "Prices by year")}</h2><div class="tw"><table class="t"><tr><th>${tr("Rok", "Year")}</th><th>${tr("Ogł.", "Ads")}</th><th>${tr("Mediana", "Median")}</th><th>${tr("Najtaniej", "Cheapest")}</th><th>${tr("Przebieg", "Mileage")}</th></tr>` +
+      st.byYear.map((r) => `<tr><td>${r.y}</td><td>${r.n}</td><td>${fmt(r.med)} zł</td><td>${fmt(r.min)} zł</td><td>${fmt(r.km)} km</td></tr>`).join("") + `</table></div>`;
+  } else h += `<p class="summary">${tr("Brak ogłoszeń tego modelu w ostatnim skanie.", "No listings of this model in the latest scan.")}</p>`;
+  h += `</div>`;
+  // rivals
+  const rv = window.ModelGuide.rivals(make, model);
+  if (rv.length) {
+    const yy1 = y1 || (st.medYear ? st.medYear - 1 : null), yy2 = y2 || (st.medYear ? st.medYear + 1 : null);
+    const rows = [{ make, model, self: true }].concat(rv).map((r) => {
+      const s2 = modelStats(r.make, r.model, yy1, yy2), gg = window.ModelGuide.get(r.make, r.model) || {};
+      return { ...r, n: s2.ok.length, med: s2.median, km: s2.medKm, rel: gg.rel, parts: gg.parts };
+    }).filter((r) => r.self || r.n).sort((a, b) => (a.med || 9e9) - (b.med || 9e9));
+    h += `<div class="panel"><h2>${tr("Porównanie z konkurentami", "Compared with rivals")}${yy1 ? ` · ${yy1}–${yy2}` : ""}</h2><div class="tw"><table class="t"><tr><th>${tr("Model", "Model")}</th><th>${tr("Ogł.", "Ads")}</th><th>${tr("Mediana", "Median")}</th><th>${tr("Przebieg", "Mileage")}</th><th>${tr("Niezawodność", "Reliability")}</th><th>${tr("Części", "Parts")}</th></tr>` +
+      rows.map((r) => `<tr${r.self ? ' style="font-weight:700"' : ""}><td><button class="linkbtn" type="button" data-analyse="${esc(r.make)}|${esc(r.model)}">${esc(r.make)} ${esc(r.model)}</button></td><td>${r.n}</td><td>${r.med ? fmt(r.med) + " zł" : "–"}</td><td>${r.km ? fmt(r.km) + " km" : "–"}</td><td>${r.rel ? r.rel + "/5" : "–"}</td><td>${r.parts ? wtr(words.cost, r.parts) : "–"}</td></tr>`).join("") + `</table></div></div>`;
+  }
+  // guide
+  if (g) {
+    h += `<div class="panel"><h2>${tr("Niezawodność i koszty", "Reliability and costs")}</h2>
+      <div>${tr("Niezawodność", "Reliability")}: <b>${wtr(words.rel, g.rel)}</b> (${g.rel}/5)</div>${meter(g.rel, "high-good")}
+      <div>${tr("Ceny części i serwisu", "Parts and service prices")}: <b>${wtr(words.cost, g.parts)}</b></div>${meter(g.parts, "low-good")}
+      <div>${tr("Jak często wymaga napraw", "How often it needs repairs")}: <b>${wtr(words.freq, g.repairs)}</b></div>${meter(g.repairs, "low-good")}
+      ${g.known ? "" : `<p class="note">${tr("Brak szczegółowego opisu tego modelu – oceny dla całej marki.", "No detailed entry for this model – ratings are for the make.")}</p>`}
+      ${g.good && g.good.length ? `<h2 style="margin-top:12px">✓ ${tr("Polecane silniki / wersje", "Recommended engines / versions")}</h2><ul class="tight">${li(g.good)}</ul>` : ""}
+      ${g.avoid && g.avoid.length ? `<h2>⚠ ${tr("Na co uważać (silniki, skrzynie)", "Watch out for (engines, gearboxes)")}</h2><ul class="tight">${li(g.avoid)}</ul>` : ""}
+      ${g.faults && g.faults.length ? `<h2>🔧 ${tr("Typowe usterki", "Typical faults")}</h2><ul class="tight">${li(g.faults)}</ul>` : ""}
+      <h2>🔍 ${tr("Co sprawdzić przed zakupem", "What to check before buying")}</h2><ul class="tight">${li((g.check || []).concat(window.ModelGuide.GENERAL))}</ul>
+      <p class="note">${tr("Oceny są orientacyjne – zebrane z publicznych źródeł (raporty TÜV, statystyki awarii ADAC, akcje serwisowe, fora użytkowników), nie z pomiarów. Stan konkretnego egzemplarza jest ważniejszy niż model.", "Ratings are guidance gathered from public sources (TÜV reports, ADAC breakdown statistics, recalls, owner forums), not measurements. The condition of the specific car matters more than the model.")}</p></div>`;
+  }
+  // best deals for this model
+  const best = st.all.filter((l) => !l.damaged).sort((a, b) => b.eval.score - a.eval.score).slice(0, 6);
+  if (best.length) h += `<h2 style="margin:6px 2px 10px;font-size:16px">${tr("Najlepsze oferty tego modelu", "Best offers for this model")}</h2><div class="list">${best.map(cardHtml).join("")}</div>`;
+  $("analysisOut").innerHTML = h;
+}
+function openAnalysis(make, model) {
+  if (!$("aMake").options.length) setupAnalysis();
+  $("aMake").value = make; aModels(model);
+  $("aYearMin").value = ""; $("aYearMax").value = "";
+  localStorage.setItem("aMake", make); localStorage.setItem("aModel", model);
+  TAB = "analysis"; render(); window.scrollTo({ top: 0 });
+}
+$("aMake").addEventListener("change", () => { aModels(); });
+$("aGo").addEventListener("click", () => { localStorage.setItem("aMake", $("aMake").value); localStorage.setItem("aModel", $("aModel").value); renderAnalysis(); });
+document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-analyse]"); if (!b) return; const [mk, md] = b.dataset.analyse.split("|"); if (mk && md) openAnalysis(mk, md); });
+
 // ---------- boot ----------
 async function boot() {
   try {
@@ -312,18 +455,21 @@ async function boot() {
   REPORT.listings = REPORT.listings || [];
   MARKET = CE.buildMarket(REPORT.listings);
   setupFilters();
+  setupAnalysis();
   loadFilters();
   updateModels();
   loadFilters();
+  const h = location.hash.slice(1);
+  if (["deals", "new", "analysis", "check", "about"].includes(h)) TAB = h;
   applyLang();
 }
-$("tabs").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; TAB = b.dataset.tab; SHOWN = 60; render(); });
+$("tabs").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; TAB = b.dataset.tab; SHOWN = 60; history.replaceState(null, "", "#" + TAB); render(); });
 $("langBtn").addEventListener("click", () => { LANG = LANG === "en" ? "pl" : "en"; localStorage.setItem("lang", LANG); applyLang(); });
 function search() { SHOWN = 60; saveFilters(); render(); $("summary").scrollIntoView({ behavior: "smooth", block: "start" }); }
 $("filters").addEventListener("input", (ev) => { if (ev.target.id === "fMake") { $("fModel").value = ""; updateModels(); } if (ev.target.id === "fSort") { saveFilters(); render(); } });
 $("filters").addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.tagName === "INPUT") search(); });
 $("fSearch").addEventListener("click", search);
-$("fReset").addEventListener("click", () => { FILTER_IDS.forEach((id) => { const el = $(id); if (el.type === "checkbox") el.checked = false; else el.value = id === "fSort" ? "score" : ""; }); updateModels(); saveFilters(); render(); });
+$("fReset").addEventListener("click", () => { FILTER_IDS.forEach((id) => { const el = $(id); if (el.type === "checkbox") el.checked = false; else el.value = id === "fSort" ? "score" : id === "fDamage" ? "no" : ""; }); updateModels(); saveFilters(); render(); });
 $("moreBtn").addEventListener("click", () => { SHOWN += 60; render(); });
 $("checkBtn").addEventListener("click", checkListing);
 $("checkUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") checkListing(); });

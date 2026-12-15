@@ -28,6 +28,8 @@ The worker's `/api/fetch` only reads these hosts and refuses disallowed paths.
 - `index.html` – the app (tabs: Best deals, New today, Check a listing, How it works)
 - `lib/search-parser.js` – portal parsers (UMD, used by browser and Node)
 - `lib/evaluate.js` – comparables, score, costs, criteria
+- `lib/models.js` – every make and its models (dropdowns, brand pages to scan)
+- `lib/model-guide.js` – buyer's guide per model: reliability, parts cost, repair frequency, faults, checks (editorial, 1–5)
 - `scripts/scan.mjs` – scan → `data/report.json` (all) and `data/new.json` (first seen today, Warsaw time)
 - `config/searches.json` – budget, year, mileage, fuels, makes, regions, pages per portal, watched models
 - `worker.js`, `wrangler.jsonc`, `.assetsignore` – Cloudflare Worker

@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SP = require(path.join(ROOT, "lib/search-parser.js"));
 const CE = require(path.join(ROOT, "lib/evaluate.js"));
+const CM = require(path.join(ROOT, "lib/models.js"));
 
 const args = process.argv.slice(2);
 const DRY = args.includes("--dry");
@@ -58,7 +59,10 @@ export function buildUrls(cfg) {
   if (c.yearMin) oq.push(`search[filter_float_year:from]=${c.yearMin}`);
   if (c.mileageMax) oq.push(`search[filter_float_mileage:to]=${c.mileageMax}`);
   const wp = cfg.watchPages || {};
-  const otoPaths = [["/osobowe", P(pages.otomoto || 3)]].concat((cfg.watch || []).map((w) => [`/osobowe/${enc(w.make)}${w.model ? "/" + enc(w.model) : ""}`, wp.otomoto || 1]));
+  const bp = cfg.brandPages || {};
+  // every make in lib/models.js (its page covers all of its models), unless "brands" lists only some
+  const brands = (cfg.brands && cfg.brands.length ? cfg.brands : CM.makes()).map((m) => CM.slug(m) || m).filter(Boolean);
+  const otoPaths = [["/osobowe", P(pages.otomoto || 3)]].concat(brands.map((b) => [`/osobowe/${enc(b)}`, bp.otomoto || 1])).concat((cfg.watch || []).map((w) => [`/osobowe/${enc(w.make)}${w.model ? "/" + enc(w.model) : ""}`, wp.otomoto || 1]));
   for (const [p, n] of otoPaths) for (let i = 1; i <= n; i++)
     urls.push({ source: "otomoto", url: `https://www.otomoto.pl${p}?${oq.join("&")}${i > 1 ? "&page=" + i : ""}` });
   // OLX: plain category pages with search[...] filters are allowed; ?q= is disallowed (not used).
@@ -67,7 +71,7 @@ export function buildUrls(cfg) {
   if (c.priceMin) xq.push(`search[filter_float_price:from]=${c.priceMin}`);
   if (c.priceMax) xq.push(`search[filter_float_price:to]=${c.priceMax}`);
   if (c.yearMin) xq.push(`search[filter_float_year:from]=${c.yearMin}`);
-  const olxPaths = [["/motoryzacja/samochody/", P(pages.olx || 3)]].concat((cfg.watch || []).map((w) => [`/motoryzacja/samochody/${enc(w.make)}/${w.model ? enc(w.model) + "/" : ""}`, wp.olx || 1]));
+  const olxPaths = [["/motoryzacja/samochody/", P(pages.olx || 3)]].concat(brands.map((b) => [`/motoryzacja/samochody/${enc(b)}/`, bp.olx || 1])).concat((cfg.watch || []).map((w) => [`/motoryzacja/samochody/${enc(w.make)}/${w.model ? enc(w.model) + "/" : ""}`, wp.olx || 1]));
   for (const [p, n] of olxPaths) for (let i = 1; i <= n; i++)
     urls.push({ source: "olx", url: `https://www.olx.pl${p}?${xq.join("&")}${i > 1 ? "&page=" + i : ""}` });
   // Sprzedajemy: inp_* filters and vmode= are disallowed, so read the plain newest list and filter in code.
