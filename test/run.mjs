@@ -86,6 +86,7 @@ assert.equal(c.items[0].amount, 800);
 // robots-safe URLs
 const urls = buildUrls({ criteria: { priceMax: 100000 }, pages: { otomoto: 1, olx: 1, sprzedajemy: 1 }, watch: [] });
 for (const u of urls) { assert.ok(!/[?&]q=|inp_|vmode=|\/ajax\//.test(u.url), u.url); }
+for (const u of buildUrls({ criteria: {}, pages: {}, watch: [{ make: "ford", model: "mustang" }] })) { assert.ok(!/autoscout24\.pl\/lst\/?\?|superauto\.pl\/.*\?/.test(u.url), u.url); }
 assert.ok(urls.some((u) => u.url.startsWith("https://www.olx.pl/motoryzacja/samochody/?")));
 assert.equal(SP.parseGeneric(`<a href="/mazda-cx-5-radzymin-4-6bea9f-nr74264760" title="zobacz szczegóły ogłoszenia Mazda CX-5 2.2 150KM 2014r">x</a> 34 800 zł`.padEnd(700), "sprzedajemy")[0].mileageKm, null);
 assert.equal(SP.makeModelFromTitle("Mazda CX-5 2.2").model, "CX-5");

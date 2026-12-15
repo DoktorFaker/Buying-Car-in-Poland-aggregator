@@ -1,7 +1,7 @@
 // Cloudflare Worker: static site + server-side reads of allowed car portals.
-const ALLOWED = ["otomoto.pl", "olx.pl", "sprzedajemy.pl"];
+const ALLOWED = ["otomoto.pl", "olx.pl", "sprzedajemy.pl", "automarket.pl", "superauto.pl", "autoscout24.pl"];
 // robots.txt paths that must never be read (checked 2026-12-15)
-const BLOCKED_PATHS = [/\/ajax\//, /\/rss\//, /\/adprint\//, /\/drukuj\//, /\/i2\//, /\/konto\//, /\/myaccount\//, /[?&]q=/, /inp_/, /vmode=/, /lista-ofert\.atom/];
+const BLOCKED_PATHS = [/autoscout24\.pl\/lst(?:-moto)?\/?\?/, /autoscout24\.pl\/oferta\/-/, /superauto\.pl\/.*\?(?!v=)/, /superauto\.pl\/(?:api|acp|rest|konto|o|of|oferta|galeria|iframe)\//, /\/ajax\//, /\/rss\//, /\/adprint\//, /\/drukuj\//, /\/i2\//, /\/konto\//, /\/myaccount\//, /[?&]q=/, /inp_/, /vmode=/, /lista-ofert\.atom/];
 const UA = "Mozilla/5.0 (compatible; car-aggregator-pl/1.0; personal use)";
 
 function allowedUrl(raw) {
@@ -10,7 +10,7 @@ function allowedUrl(raw) {
   if (u.protocol !== "https:") return null;
   const h = u.hostname.toLowerCase();
   if (!ALLOWED.some((d) => h === d || h.endsWith("." + d))) return null;
-  const pq = u.pathname + u.search;
+  const pq = u.hostname + u.pathname + u.search;
   if (/\/api\//.test(u.pathname) && !/^\/api\/v1\/offers\//.test(u.pathname)) return null;
   if (BLOCKED_PATHS.some((re) => re.test(pq))) return null;
   return u;

@@ -9,7 +9,9 @@ Collects the newest passenger-car listings from Polish portals, scores every car
 | Otomoto | `/osobowe?search[order]=created_at_first:desc…` search pages, `__NEXT_DATA__` JSON | `/api/`, `/ajax/`, `*/rss/`, `/adprint/` not used |
 | OLX | `/api/v1/offers/?category_id=84…` (explicitly **allowed** in robots.txt) + make pages | `?q=` search, `/ajax/`, other `/api/` paths not used |
 | Sprzedajemy | plain newest list `/motoryzacja/samochody-osobowe?offset=N`, filtered in code | `inp_*` filters, `vmode=`, `.atom` not used |
-| AutoScout24.pl | **not added**: search with filters needs `/lst?…`, which robots.txt disallows; path-only pages are mostly EU (NL/DE) cars in EUR | – |
+| Automarket.pl | `/samochody/uzywane/wszystkie?sort_by=popular&page=N`, cards with a cash price ("Zakup") only | robots.txt has no limits |
+| Superauto.pl | `/samochody-uzywane/osobowe` and `/pewne-uzywane`, first page only | all query strings, `/oferta/`, `/api/` disallowed |
+| AutoScout24.pl | `/lst/{make}` and `/lst/{make}/{model}` path pages, `__NEXT_DATA__` | `/lst?…` (any filter, country or page) disallowed – so these are **EU cars in EUR** (DE, NL, BE, IT…), converted at the NBP rate, with import costs added; filter "Skąd" |
 
 The worker's `/api/fetch` only reads these hosts and refuses disallowed paths.
 

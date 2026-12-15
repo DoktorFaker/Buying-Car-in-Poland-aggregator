@@ -74,14 +74,36 @@ export function buildUrls(cfg) {
   const olxPaths = [["/motoryzacja/samochody/", P(pages.olx || 3)]].concat(brands.map((b) => [`/motoryzacja/samochody/${enc(b)}/`, bp.olx || 1])).concat((cfg.watch || []).map((w) => [`/motoryzacja/samochody/${enc(w.make)}/${w.model ? enc(w.model) + "/" : ""}`, wp.olx || 1]));
   for (const [p, n] of olxPaths) for (let i = 1; i <= n; i++)
     urls.push({ source: "olx", url: `https://www.olx.pl${p}?${xq.join("&")}${i > 1 ? "&page=" + i : ""}` });
+  // Automarket (robots.txt allows all): popular list pages, cash-price offers only.
+  for (let i = 1; i <= P(pages.automarket || 10); i++)
+    urls.push({ source: "automarket", url: `https://automarket.pl/samochody/uzywane/wszystkie?is_company=0&sort_by=popular${i > 1 ? "&page=" + i : ""}` });
+  // Superauto: query strings are disallowed, so only the first page of each list.
+  urls.push({ source: "superauto", url: "https://www.superauto.pl/samochody-uzywane/osobowe" });
+  urls.push({ source: "superauto", url: "https://www.superauto.pl/pewne-uzywane" });
+  // AutoScout24: /lst? (any filter or page) is disallowed; path pages /lst/{make}[/{model}] are allowed. They list EU cars, priced in EUR.
+  if (pages.autoscout24 !== 0) {
+    for (const b of brands) urls.push({ source: "autoscout24", url: `https://www.autoscout24.pl/lst/${enc(b)}` });
+    for (const w of cfg.watch || []) urls.push({ source: "autoscout24", url: `https://www.autoscout24.pl/lst/${enc(w.make)}/${enc(String(w.model).replace(/^seria-(\d)$/, "$1er"))}` });
+  }
   // Sprzedajemy: inp_* filters and vmode= are disallowed, so read the plain newest list and filter in code.
   for (let i = 0; i < P(pages.sprzedajemy || 2); i++)
     urls.push({ source: "sprzedajemy", url: `https://sprzedajemy.pl/motoryzacja/samochody-osobowe${i ? "?offset=" + i * 30 : ""}` });
   return urls;
 }
 
-export async function runScan({ cfg, fetcher = fetchText, previous = { listings: [] }, today = todayWarsaw(), delayMs } = {}) {
+async function eurRate(fetcher) {
+  try {
+    const r = await fetch("https://api.nbp.pl/api/exchangerates/rates/a/eur/?format=json");
+    const j = await r.json();
+    const v = j && j.rates && j.rates[0] && j.rates[0].mid;
+    if (v > 3 && v < 6) return v;
+  } catch (e) { console.warn("NBP rate failed: " + e.message); }
+  return 4.25;
+}
+
+export async function runScan({ cfg, fetcher = fetchText, previous = { listings: [] }, today = todayWarsaw(), delayMs, eur } = {}) {
   const urls = buildUrls(cfg);
+  const eurPln = eur || (await eurRate());
   const found = new Map();
   const log = [];
   const delay = delayMs != null ? delayMs : cfg.delayMs || 2500;
@@ -90,7 +112,10 @@ export async function runScan({ cfg, fetcher = fetchText, previous = { listings:
     const items = body ? SP.parseResults(source, body, url) : [];
     log.push({ source, url, via, count: items.length });
     console.log(`${source.padEnd(12)} ${String(items.length).padStart(3)} via ${via}  ${url}`);
-    for (const l of items) if (!found.has(l.key)) found.set(l.key, l);
+    for (const l of items) {
+      if (l.currency === "EUR" && l.price) { l.priceEur = l.price; l.price = Math.round(l.price * eurPln); l.currency = "PLN"; }
+      if (!found.has(l.key)) found.set(l.key, l);
+    }
     if (delay) await sleep(delay);
   }
   const prevByKey = new Map((previous.listings || []).map((l) => [l.key, l]));
@@ -123,7 +148,7 @@ export async function runScan({ cfg, fetcher = fetchText, previous = { listings:
   const fresh = listings.filter((l) => l.firstSeen === today);
   const bySource = {};
   for (const l of listings) bySource[l.source] = (bySource[l.source] || 0) + 1;
-  const report = { generatedAt: new Date().toISOString(), date: today, criteria: cfg.criteria, total: listings.length, newToday: fresh.length, bySource, log, listings };
+  const report = { generatedAt: new Date().toISOString(), date: today, eurPln, criteria: cfg.criteria, total: listings.length, newToday: fresh.length, bySource, log, listings };
   const newReport = { generatedAt: report.generatedAt, date: today, criteria: cfg.criteria, count: fresh.length, listings: fresh.slice(0, 200) };
   return { report, newReport };
 }

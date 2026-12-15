@@ -97,6 +97,7 @@ ul.tight{margin:4px 0 8px;padding-left:20px}ul.tight li{margin:2px 0}
         <label><span data-t="Województwo|Region">Województwo</span><select id="fRegion"><option value="" data-t="Cała Polska|All Poland">Cała Polska</option></select></label>
         <label><span data-t="Portal|Portal">Portal</span><select id="fSource"><option value="" data-t="Wszystkie|All">Wszystkie</option></select></label>
         <label><span data-t="Sprzedawca|Seller">Sprzedawca</span><select id="fSeller"><option value="" data-t="Dowolny|Any">Dowolny</option><option value="private" data-t="Prywatny|Private">Prywatny</option><option value="dealer" data-t="Firma / dealer|Dealer">Firma / dealer</option></select></label>
+        <label><span data-t="Skąd|Where">Skąd</span><select id="fOrigin"><option value="pl" data-t="Auta w Polsce|Cars in Poland">Auta w Polsce</option><option value="" data-t="Polska + import z UE|Poland + EU import">Polska + import z UE</option><option value="import" data-t="Tylko import z UE|EU import only">Tylko import z UE</option></select></label>
         <label><span data-t="Stan|Condition">Stan</span><select id="fDamage"><option value="no" data-t="Nieuszkodzone|Not damaged">Nieuszkodzone</option><option value="" data-t="Wszystkie|All">Wszystkie</option><option value="yes" data-t="Tylko uszkodzone|Damaged only">Tylko uszkodzone</option></select></label>
         <label><span data-t="Sortuj|Sort by">Sortuj</span><select id="fSort">
           <option value="score" data-t="Najlepsza ocena|Best score">Najlepsza ocena</option>
@@ -136,7 +137,7 @@ ul.tight{margin:4px 0 8px;padding-left:20px}ul.tight li{margin:2px 0}
   <section id="view-check" class="hidden">
     <div class="panel">
       <h2 data-t="Oceń konkretne ogłoszenie|Check a specific listing">Oceń konkretne ogłoszenie</h2>
-      <p class="summary" data-t="Wklej link z Otomoto, OLX lub Sprzedajemy. Porównamy cenę z podobnymi autami z ostatniego skanu.|Paste a link from Otomoto, OLX or Sprzedajemy. We compare the price with similar cars from the latest scan.">Wklej link z Otomoto, OLX lub Sprzedajemy. Porównamy cenę z podobnymi autami z ostatniego skanu.</p>
+      <p class="summary" data-t="Wklej link z Otomoto, OLX, Sprzedajemy, Automarket, Superauto lub AutoScout24. Porównamy cenę z podobnymi autami z ostatniego skanu.|Paste a link from Otomoto, OLX, Sprzedajemy, Automarket, Superauto or AutoScout24. We compare the price with similar cars from the latest scan.">Wklej link z Otomoto, OLX, Sprzedajemy, Automarket, Superauto lub AutoScout24. Porównamy cenę z podobnymi autami z ostatniego skanu.</p>
       <div class="row"><input id="checkUrl" type="url" placeholder="https://www.otomoto.pl/osobowe/oferta/..."><button class="btn primary" id="checkBtn" type="button" data-t="Oceń|Check">Oceń</button></div>
     </div>
     <div id="checkOut"></div>
@@ -145,14 +146,14 @@ ul.tight{margin:4px 0 8px;padding-left:20px}ul.tight li{margin:2px 0}
   <section id="view-about" class="hidden">
     <div class="panel" id="aboutPl">
       <h2>Jak to działa</h2>
-      <p>Codziennie rano skrypt czyta najnowsze ogłoszenia samochodów osobowych z <b>Otomoto</b>, <b>OLX</b> (publiczne API dozwolone w robots.txt) i <b>Sprzedajemy</b>, zgodnie z ich plikami robots.txt. Ogłoszenia spoza kryteriów z <code>config/searches.json</code> są pomijane.</p>
+      <p>Codziennie rano skrypt czyta najnowsze ogłoszenia samochodów osobowych z <b>Otomoto</b>, <b>OLX</b>, <b>Sprzedajemy</b>, <b>Automarket</b>, <b>Superauto</b> oraz <b>AutoScout24</b> (auta z UE w euro, przeliczane po kursie NBP, z kosztami importu), zgodnie z ich plikami robots.txt. Ogłoszenia spoza kryteriów z <code>config/searches.json</code> są pomijane.</p>
       <p><b>Ocena /100:</b> cena na tle podobnych aut (ta sama marka i model, rocznik ±1) – 45 pkt; przebieg na rok (do 8 tys. km/rok bez kar) – 20; wiek – 10; ostrzeżenia i plusy z opisu (uszkodzony, cesja, anglik / Salon Polska, ASO, pierwszy właściciel) – 15; kompletność danych – 10. Auta uszkodzone mają ocenę najwyżej 45 i domyślnie są ukryte (filtr „Stan”).</p>
       <p><b>Analiza modelu</b> pokazuje ceny według rocznika z ostatniego skanu, porównanie z konkurentami z tego samego segmentu, orientacyjną niezawodność, koszt części, częstotliwość napraw, typowe usterki i listę rzeczy do sprawdzenia.</p>
       <p><b>Koszt zakupu</b> to cena + PCC 2% przy zakupie od osoby prywatnej + rejestracja + przegląd przed zakupem (szacunki). Przed zakupem zawsze sprawdź VIN na historiapojazdu.gov.pl.</p>
     </div>
     <div class="panel hidden" id="aboutEn">
       <h2>How it works</h2>
-      <p>Every morning a script reads the newest passenger-car listings from <b>Otomoto</b>, <b>OLX</b> (public API allowed by its robots.txt) and <b>Sprzedajemy</b>, following their robots.txt files. Listings outside the criteria in <code>config/searches.json</code> are skipped.</p>
+      <p>Every morning a script reads the newest passenger-car listings from <b>Otomoto</b>, <b>OLX</b>, <b>Sprzedajemy</b>, <b>Automarket</b>, <b>Superauto</b> and <b>AutoScout24</b> (EU cars in euros, converted at the NBP rate, with import costs), following their robots.txt files. Listings outside the criteria in <code>config/searches.json</code> are skipped.</p>
       <p><b>Score /100:</b> price against similar cars (same make and model, year ±1) – 45 points; mileage per year (no penalty up to 8,000 km/year) – 20; age – 10; warnings and pluses in the text (damaged, lease transfer, right-hand drive / bought new in Poland, dealer service, first owner) – 15; data completeness – 10. Damaged cars score 45 at most and are hidden by default (Condition filter).</p>
       <p><b>Model analysis</b> shows prices by year from the latest scan, a comparison with rivals in the same segment, indicative reliability, parts cost, repair frequency, typical faults and a checklist.</p>
       <p><b>Purchase cost</b> is price + 2% PCC tax when buying from a private person + registration + a pre-purchase inspection (estimates). Always check the VIN at historiapojazdu.gov.pl before buying.</p>
@@ -172,7 +173,7 @@ const tr = (pl, en) => (LANG === "en" ? en : pl);
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n == null ? "–" : Math.round(n).toLocaleString("pl-PL").replace(/ /g, " ");
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const SOURCE_NAMES = { otomoto: "Otomoto", olx: "OLX", sprzedajemy: "Sprzedajemy" };
+const SOURCE_NAMES = { otomoto: "Otomoto", olx: "OLX", sprzedajemy: "Sprzedajemy", automarket: "Automarket", superauto: "Superauto", autoscout24: "AutoScout24" };
 const todayWarsaw = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
 
 let REPORT = { listings: [] }, MARKET = new Map(), TAB = "deals", SHOWN = 60;
@@ -223,7 +224,7 @@ function updateModels() {
   const all = mk ? uniq(window.CarModels.models(mk).concat(own)) : uniq(own);
   fillSelect("fModel", all, (v) => `${v} (${c.get(v) || 0})`);
 }
-const FILTER_IDS = ["fDamage", "fMake", "fModel", "fPriceMin", "fPriceMax", "fYearMin", "fKmMax", "fFuel", "fGear", "fRegion", "fSource", "fSeller", "fSort", "fHideFlags"];
+const FILTER_IDS = ["fOrigin", "fDamage", "fMake", "fModel", "fPriceMin", "fPriceMax", "fYearMin", "fKmMax", "fFuel", "fGear", "fRegion", "fSource", "fSeller", "fSort", "fHideFlags"];
 function saveFilters() { const o = {}; FILTER_IDS.forEach((id) => { const el = $(id); o[id] = el.type === "checkbox" ? el.checked : el.value; }); localStorage.setItem("filters", JSON.stringify(o)); }
 function loadFilters() { try { const o = JSON.parse(localStorage.getItem("filters") || "{}"); FILTER_IDS.forEach((id) => { if (o[id] == null) return; const el = $(id); if (el.type === "checkbox") el.checked = o[id]; else el.value = o[id]; }); } catch (e) {} }
 
@@ -244,6 +245,8 @@ function filtered() {
     if (v("fRegion") && l.region !== v("fRegion")) return false;
     if (v("fSource") && l.source !== v("fSource")) return false;
     if (v("fSeller") && l.sellerType !== v("fSeller")) return false;
+    if (v("fOrigin") === "pl" && l.import) return false;
+    if (v("fOrigin") === "import" && !l.import) return false;
     if (v("fDamage") === "no" && l.damaged) return false;
     if (v("fDamage") === "yes" && !l.damaged) return false;
     if ($("fHideFlags").checked && l.eval && l.eval.red && l.eval.red.length) return false;
@@ -275,10 +278,11 @@ function cardHtml(l) {
   return `<article class="card">
     <div class="ph${l.photo ? "" : " nophoto"}">${l.photo ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(l.photo)}" alt="" onerror="this.remove()">` : ""}
       ${isNew ? `<span class="badge">🆕 ${tr("Nowe dziś", "New today")}</span>` : l.live ? `<span class="badge">⚡ ${tr("na żywo", "live")}</span>` : ""}
+      ${l.import ? `<span class="badge" style="top:auto;bottom:8px">🇪🇺 ${tr("import z", "import from")} ${esc(l.country || "UE")}</span>` : ""}
       <span class="score ${labelOf(e.score)}" title="${tr("Ocena okazji", "Deal score")}">${e.score ?? "–"}</span></div>
     <div class="body">
       <a class="title" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title || (l.make + " " + (l.model || "")))}</a>
-      <div><span class="price">${fmt(l.price)} ${l.currency === "PLN" ? "zł" : esc(l.currency)}</span> ${l.negotiable ? `<span class="chip">${tr("do negocjacji", "negotiable")}</span>` : ""} ${vs}</div>
+      <div><span class="price">${fmt(l.price)} ${l.currency === "PLN" ? "zł" : esc(l.currency)}</span>${l.priceEur ? ` <span class="chip">€ ${fmt(l.priceEur)}</span>` : ""} ${l.negotiable ? `<span class="chip">${tr("do negocjacji", "negotiable")}</span>` : ""} ${vs}</div>
       <div class="chips">${chips}</div>
       ${red || good || drop ? `<div class="chips">${red}${drop}${good}</div>` : ""}
       ${l.make && l.model ? `<button class="linkbtn" type="button" data-analyse="${esc(l.make)}|${esc(l.model)}">📊 ${tr("Analiza modelu", "Model analysis")}: ${esc(l.make)} ${esc(l.model)}</button>` : ""}
@@ -321,7 +325,7 @@ async function fetchPage(url) {
 async function checkListing() {
   const url = $("checkUrl").value.trim();
   const out = $("checkOut");
-  if (!/^https:\/\/(?:[\w-]+\.)?(?:otomoto|olx|sprzedajemy)\.pl\//.test(url)) { out.innerHTML = `<div class="empty">${tr("Podaj link z Otomoto, OLX lub Sprzedajemy.", "Enter a link from Otomoto, OLX or Sprzedajemy.")}</div>`; return; }
+  if (!/^https:\/\/(?:[\w-]+\.)?(?:otomoto|olx|sprzedajemy|automarket|superauto|autoscout24)\.pl\//.test(url)) { out.innerHTML = `<div class="empty">${tr("Podaj link z obsługiwanego portalu.", "Enter a link from a supported portal.")}</div>`; return; }
   out.innerHTML = `<div class="empty">${tr("Wczytuję ogłoszenie…", "Loading the listing…")}</div>`;
   const html = await fetchPage(url);
   if (!html) { out.innerHTML = `<div class="empty">${tr("Nie udało się wczytać strony. Portal mógł zablokować odczyt – spróbuj później.", "Couldn't load the page. The portal may have blocked the read – try again later.")}</div>`; return; }
@@ -364,6 +368,7 @@ async function liveSearch(make, model, onStatus) {
     urls.push(["otomoto", `https://www.otomoto.pl/osobowe/${mk}/${ms}?search[order]=created_at_first:desc`]);
     urls.push(["otomoto", `https://www.otomoto.pl/osobowe/${mk}/${ms}?search[order]=created_at_first:desc&page=2`]);
     urls.push(["olx", `https://www.olx.pl/motoryzacja/samochody/${mk}/${ms}/?search[order]=created_at:desc`]);
+    urls.push(["autoscout24", `https://www.autoscout24.pl/lst/${mk}/${ms}`]);
   }
   const have = new Set(REPORT.listings.map((l) => l.key));
   const fm = SP.fold(model);
@@ -374,6 +379,7 @@ async function liveSearch(make, model, onStatus) {
     if (onStatus) onStatus(done, urls.length);
     if (!body) return;
     for (const l of SP.parseResults(src, body, url)) {
+      if (l.currency === "EUR" && l.price) { l.priceEur = l.price; l.price = Math.round(l.price * (REPORT.eurPln || 4.25)); l.currency = "PLN"; }
       if (have.has(l.key) || !l.price || l.make !== make) continue;
       if (l.model && SP.fold(l.model) !== fm) continue;
       l.model = model;
@@ -539,7 +545,7 @@ async function search() {
 $("filters").addEventListener("input", (ev) => { if (ev.target.id === "fMake") { $("fModel").value = ""; updateModels(); } if (ev.target.id === "fSort") { saveFilters(); render(); } });
 $("filters").addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.tagName === "INPUT") search(); });
 $("fSearch").addEventListener("click", search);
-$("fReset").addEventListener("click", () => { FILTER_IDS.forEach((id) => { const el = $(id); if (el.type === "checkbox") el.checked = false; else el.value = id === "fSort" ? "score" : id === "fDamage" ? "no" : ""; }); updateModels(); saveFilters(); render(); });
+$("fReset").addEventListener("click", () => { FILTER_IDS.forEach((id) => { const el = $(id); if (el.type === "checkbox") el.checked = false; else el.value = id === "fSort" ? "score" : id === "fDamage" ? "no" : id === "fOrigin" ? "pl" : ""; }); updateModels(); saveFilters(); render(); });
 $("moreBtn").addEventListener("click", () => { SHOWN += 60; render(); });
 $("checkBtn").addEventListener("click", checkListing);
 $("checkUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") checkListing(); });
