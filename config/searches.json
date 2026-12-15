@@ -235,7 +235,7 @@
     }
   ],
   "keepDays": 30,
-  "maxListings": 3000,
+  "maxListings": 5000,
   "delayMs": 2500,
   "watchPages": {
     "otomoto": 1,
