@@ -20,8 +20,8 @@ nav button.on{color:var(--ink);border-color:var(--accent);font-weight:600}
 main{max-width:1100px;margin:0 auto;padding:12px}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-details.filters{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px}
-details.filters summary{cursor:pointer;font-weight:600}
+div.filters{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px}
+div.filters .ftitle{font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
 label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}
 input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
@@ -71,8 +71,8 @@ table.costs td:last-child{text-align:right;white-space:nowrap}
 </header>
 <main>
   <section id="view-list">
-    <details class="filters" id="filters">
-      <summary id="fTitle">Filtry</summary>
+    <div class="filters" id="filters">
+      <div class="ftitle" id="fTitle">Filtry</div>
       <div class="grid">
         <label><span data-t="Marka|Make">Marka</span><select id="fMake"><option value="" data-t="Wszystkie|All">Wszystkie</option></select></label>
         <label><span data-t="Model|Model">Model</span><select id="fModel"><option value="" data-t="Wszystkie|All">Wszystkie</option></select></label>
@@ -98,7 +98,7 @@ table.costs td:last-child{text-align:right;white-space:nowrap}
         <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="fHideFlags"> <span data-t="Ukryj ogłoszenia z ostrzeżeniami|Hide listings with warnings">Ukryj ogłoszenia z ostrzeżeniami</span></label>
         <button class="btn" id="fReset" type="button" data-t="Wyczyść|Reset">Wyczyść</button>
       </div>
-    </details>
+    </div>
     <div class="summary" id="summary"></div>
     <div class="list" id="list"></div>
     <button class="btn more hidden" id="moreBtn" type="button" data-t="Pokaż więcej|Show more">Pokaż więcej</button>
