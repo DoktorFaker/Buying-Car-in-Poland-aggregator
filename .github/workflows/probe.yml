@@ -25,6 +25,7 @@ jobs:
             for (const f of fs.readdirSync("out").sort()) {
               const s=fs.readFileSync("out/"+f,"utf8");
               console.log("\n######## "+f+" len="+s.length+" next="+s.includes("__NEXT_DATA__")+" ldjson="+(s.match(/application\/ld\+json/g)||[]).length+" nuxt="+s.includes("__NUXT__"));
+              const nd=s.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/); if(nd){const j=nd[1];const k=j.search(/"listings"\s*:/);console.log("NEXT listings@"+k+": "+j.slice(k,k+2500));}
               let m,n=0;re.lastIndex=0;
-              while((m=re.exec(s))&&n<3){console.log("---- @"+m.index);console.log(s.slice(Math.max(0,m.index-300),m.index+1500).replace(/\s+/g," "));n++;re.lastIndex=m.index+3000;}
+              while((m=re.exec(s))&&n<4){console.log("---- @"+m.index);console.log(m[0]+" :: "+s.slice(m.index,m.index+25000).replace(/<script[\s\S]*?<\/script>/g," ").replace(/<style[\s\S]*?<\/style>/g," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/g," ").replace(/\s+/g," ").slice(0,900));n++;re.lastIndex=m.index+25000;}
             }'
