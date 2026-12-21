@@ -35,14 +35,15 @@ The worker's `/api/fetch` only reads these hosts and refuses disallowed paths.
 - `scripts/scan.mjs` – scan → `data/report.json` (all) and `data/new.json` (first seen today, Warsaw time)
 - `config/searches.json` – budget, year, mileage, fuels, makes, regions, pages per portal, watched models
 - `worker.js`, `wrangler.jsonc`, `.assetsignore` – Cloudflare Worker
-- `.github/workflows/scan.yml` – daily scan at 05:15 UTC + manual run
+- `.github/workflows/scan.yml` – scan, started only on demand (the site's **🔄 Odśwież dane** button or Actions → Run workflow)
 - `test/run.mjs` – offline tests with sample pages (`npm test`)
 
 ## Setup
 
 1. **Cloudflare**: Workers & Pages → Create → Import a repository → pick this repo. Build command: none; deploy command `npx wrangler deploy`. Every push redeploys.
-2. **GitHub Actions**: Settings → Actions → General → Workflow permissions → *Read and write*. Then Actions → *Scan car portals* → Run workflow.
-3. Edit `config/searches.json` to change the budget and models.
+2. **GitHub Actions**: Settings → Actions → General → Workflow permissions → *Read and write*.
+3. **Refresh button**: create a fine-grained GitHub token (github.com/settings/personal-access-tokens → only this repository → Repository permissions → *Actions: Read and write*). In Cloudflare → the worker → Settings → Variables and Secrets add a **Secret** `GH_TOKEN` with it. Optional: a secret `REFRESH_KEY` – the site then asks for it once before starting scans. The worker refuses a new scan while one runs or within 15 minutes of the last one.
+4. Edit `config/searches.json` to change the budget and models.
 
 Local: `npm test`, `node scripts/scan.mjs --dry --pages 1`, `npm run dev`.
 

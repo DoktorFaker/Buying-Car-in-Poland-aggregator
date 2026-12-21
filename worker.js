@@ -17,9 +17,47 @@ function allowedUrl(raw) {
 }
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" } });
 
+const REPO = "DoktorFaker/Buying-Car-in-Poland-aggregator";
+const WORKFLOW = "scan.yml";
+const COOLDOWN_MIN = 15;
+
+async function gh(env, path, init = {}) {
+  const headers = { "user-agent": "car-aggregator-pl", accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", ...(init.headers || {}) };
+  if (env.GH_TOKEN) headers.authorization = "Bearer " + env.GH_TOKEN;
+  return fetch("https://api.github.com/repos/" + REPO + path, { ...init, headers });
+}
+async function lastRun(env) {
+  const r = await gh(env, `/actions/workflows/${WORKFLOW}/runs?per_page=1`);
+  if (!r.ok) return null;
+  const j = await r.json();
+  const x = (j.workflow_runs || [])[0];
+  return x ? { id: x.id, status: x.status, conclusion: x.conclusion, createdAt: x.created_at, updatedAt: x.updated_at, url: x.html_url } : null;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Fresh data straight from the repo (so a scan shows up without waiting for a redeploy)
+    if (url.pathname === "/data/report.json" || url.pathname === "/data/new.json") {
+      try {
+        const r = await fetch(`https://raw.githubusercontent.com/${REPO}/main${url.pathname}?t=${Math.floor(Date.now() / 60000)}`, { cf: { cacheTtl: 60 } });
+        if (r.ok) return new Response(r.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-cache" } });
+      } catch (e) { /* fall back to the deployed copy */ }
+      return env.ASSETS.fetch(request);
+    }
+    if (url.pathname === "/api/refresh-status") {
+      return json({ run: await lastRun(env), canStart: !!env.GH_TOKEN });
+    }
+    if (url.pathname === "/api/refresh" && request.method === "POST") {
+      if (!env.GH_TOKEN) return json({ error: "no_token" }, 501);
+      if (env.REFRESH_KEY && request.headers.get("x-refresh-key") !== env.REFRESH_KEY) return json({ error: "bad_key" }, 403);
+      const run = await lastRun(env);
+      if (run && (run.status === "queued" || run.status === "in_progress")) return json({ started: false, reason: "running", run });
+      if (run && Date.now() - Date.parse(run.createdAt) < COOLDOWN_MIN * 60000) return json({ started: false, reason: "cooldown", run });
+      const r = await gh(env, `/actions/workflows/${WORKFLOW}/dispatches`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref: "main" }) });
+      if (r.status !== 204) return json({ error: "dispatch_failed", status: r.status, body: (await r.text()).slice(0, 300) }, 502);
+      return json({ started: true });
+    }
     if (url.pathname === "/api/fetch") {
       const target = allowedUrl(url.searchParams.get("url") || "");
       if (!target) return json({ error: "host or path not allowed" }, 400);

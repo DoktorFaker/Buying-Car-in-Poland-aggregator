@@ -57,6 +57,9 @@ table.costs td:last-child{text-align:right;white-space:nowrap}
 .summary{scroll-margin-top:110px}
 .hidden{display:none!important}
 .more{margin:14px auto;display:block}
+.refreshbar{max-width:1100px;margin:0 auto;padding:6px 14px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+#refreshBtn{white-space:nowrap}
+@media (max-width:480px){#refreshBtn{padding:6px 8px;font-size:13px}}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;text-align:left}
 .meter{display:flex;gap:3px;margin:2px 0 8px}.meter i{flex:1;height:8px;border-radius:3px;background:var(--chip)}
 .meter i.on{background:var(--accent)}.meter.good i.on{background:var(--good)}.meter.bad i.on{background:var(--bad)}.meter.mid i.on{background:var(--fair)}
@@ -71,6 +74,7 @@ ul.tight{margin:4px 0 8px;padding-left:20px}ul.tight li{margin:2px 0}
 <header>
   <div class="bar">
     <h1>🚗 <span id="appTitle">Auto okazje PL</span> <small id="dataDate"></small></h1>
+    <button class="btn" id="refreshBtn" type="button">🔄 Odśwież dane</button>
     <button class="btn" id="langBtn" type="button">EN</button>
   </div>
   <nav id="tabs">
@@ -80,6 +84,7 @@ ul.tight{margin:4px 0 8px;padding-left:20px}ul.tight li{margin:2px 0}
     <button data-tab="check" id="tabCheck">Oceń ogłoszenie</button>
     <button data-tab="about" id="tabAbout">Jak to działa</button>
   </nav>
+  <div class="refreshbar hidden" id="refreshBar"></div>
 </header>
 <main>
   <section id="view-list">
@@ -183,6 +188,7 @@ function applyLang() {
   $("langBtn").textContent = LANG === "en" ? "PL" : "EN";
   document.querySelectorAll("[data-t]").forEach((el) => { const [pl, en] = el.dataset.t.split("|"); el.textContent = tr(pl, en); });
   $("appTitle").textContent = tr("Auto okazje PL", "Car deals Poland");
+  if (!REFRESHING) $("refreshBtn").textContent = tr("🔄 Odśwież dane", "🔄 Refresh data");
   $("tabDeals").textContent = tr("Okazje", "Best deals");
   $("tabNew").textContent = tr("🆕 Nowe dziś", "🆕 New today");
   $("tabCheck").textContent = tr("Oceń ogłoszenie", "Check a listing");
@@ -510,6 +516,55 @@ $("aGo").addEventListener("click", async () => {
   }
 });
 document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-analyse]"); if (!b) return; const [mk, md] = b.dataset.analyse.split("|"); if (mk && md) openAnalysis(mk, md); });
+
+
+// ---------- Refresh data on demand (starts the GitHub Actions scan through the worker) ----------
+let REFRESHING = false;
+function refreshMsg(t) { const b = $("refreshBar"); b.textContent = t; b.classList.toggle("hidden", !t); }
+async function reloadData() {
+  const r = await fetch("data/report.json?t=" + Date.now(), { cache: "no-store" });
+  if (!r.ok) return;
+  REPORT = await r.json(); REPORT.listings = REPORT.listings || [];
+  MARKET = CE.buildMarket(REPORT.listings);
+  LIVE_DONE.clear();
+  setupFilters(); setupAnalysis(); loadFilters(); updateModels(); loadFilters();
+  setDate(); render();
+}
+async function pollRefresh(startedAt) {
+  REFRESHING = true; $("refreshBtn").disabled = true; $("refreshBtn").textContent = tr("⏳ Skanuję…", "⏳ Scanning…");
+  const t0 = Date.now();
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 20000));
+    let st = null;
+    try { st = await (await fetch("/api/refresh-status", { cache: "no-store" })).json(); } catch (e) {}
+    const run = st && st.run;
+    const mins = Math.round((Date.now() - t0) / 60000);
+    if (run && Date.parse(run.createdAt) >= startedAt - 60000 && run.status === "completed") {
+      if (run.conclusion === "success") { refreshMsg(tr("Skan zakończony – wczytuję nowe dane…", "Scan finished – loading new data…")); await new Promise((r) => setTimeout(r, 15000)); await reloadData(); refreshMsg(tr("✓ Dane odświeżone.", "✓ Data refreshed.")); setTimeout(() => refreshMsg(""), 8000); }
+      else refreshMsg(tr("Skan się nie udał. Spróbuj ponownie później.", "The scan failed. Try again later."));
+      break;
+    }
+    refreshMsg(tr(`Skan portali trwa (${mins} min, zwykle 15–25 min). Możesz zamknąć stronę – dane zapiszą się same.`, `Scanning the portals (${mins} min, usually 15–25 min). You can close the page – the data saves itself.`));
+    if (Date.now() - t0 > 60 * 60000) { refreshMsg(tr("Skan trwa dłużej niż zwykle – odśwież stronę później.", "The scan is taking longer than usual – reload later.")); break; }
+  }
+  REFRESHING = false; $("refreshBtn").disabled = false; $("refreshBtn").textContent = tr("🔄 Odśwież dane", "🔄 Refresh data");
+}
+async function startRefresh() {
+  if (REFRESHING) return;
+  refreshMsg(tr("Uruchamiam skan…", "Starting the scan…"));
+  let res;
+  try { const r = await fetch("/api/refresh", { method: "POST", headers: { "x-refresh-key": localStorage.getItem("refreshKey") || "" } }); res = await r.json(); }
+  catch (e) { refreshMsg(tr("Nie udało się połączyć z serwerem.", "Couldn't reach the server.")); return; }
+  if (res.error === "no_token") { refreshMsg(tr("Przycisk wymaga klucza GH_TOKEN w ustawieniach Cloudflare (patrz README).", "The button needs a GH_TOKEN secret in Cloudflare settings (see README).")); return; }
+  if (res.error === "bad_key") { const k = prompt(tr("Podaj klucz odświeżania", "Enter the refresh key")); if (k) { localStorage.setItem("refreshKey", k); startRefresh(); } return; }
+  if (res.error) { refreshMsg(tr("Nie udało się uruchomić skanu.", "Couldn't start the scan.")); return; }
+  if (res.reason === "running") { pollRefresh(Date.parse(res.run.createdAt)); return; }
+  if (res.reason === "cooldown") { refreshMsg(tr("Ostatni skan był przed chwilą – nowy można uruchomić po 15 minutach.", "The last scan was moments ago – a new one can start after 15 minutes.")); return; }
+  pollRefresh(Date.now());
+}
+$("refreshBtn").addEventListener("click", startRefresh);
+// resume the progress bar if a scan is already running when the page opens
+fetch("/api/refresh-status", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((st) => { const run = st && st.run; if (run && (run.status === "queued" || run.status === "in_progress")) pollRefresh(Date.parse(run.createdAt)); }).catch(() => {});
 
 // ---------- boot ----------
 async function boot() {

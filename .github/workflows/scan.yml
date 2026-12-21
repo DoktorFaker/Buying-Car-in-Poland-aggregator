@@ -1,13 +1,12 @@
 name: Scan car portals
 
 on:
+  # runs only on demand: the "Odśwież dane" button in the site, or Actions → Run workflow
   workflow_dispatch:
     inputs:
       pages:
         description: "Pages per search (empty = config default)"
         required: false
-  schedule:
-    - cron: "15 5 * * *"   # daily, before the 8 AM digest
 
 concurrency:
   group: repo-data-commits
